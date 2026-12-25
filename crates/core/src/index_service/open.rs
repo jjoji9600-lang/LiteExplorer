@@ -458,6 +458,9 @@ impl Tester {
         size_date: Option<(u64, i64)>,
     ) -> Option<Match> {
         if self.query.has_filters() {
+            if !self.query.accepts_path(&path.to_string_lossy()) {
+                return None;
+            }
             let name = path.file_name()?.to_string_lossy();
             let accepted = match size_date {
                 Some((size, modified)) => self.query.accepts(&name, is_dir, size, modified),

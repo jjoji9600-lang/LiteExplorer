@@ -25,6 +25,7 @@ use gpui::{
 use crate::bench::Bench;
 use crate::chrome::ChromeExt as _;
 use crate::explorer::{Explorer, Services, StartClock};
+use crate::everything_search::EverythingSearch;
 use crate::palette::LocationPalette;
 use crate::redraw::Stores;
 use crate::settings::{SettingsStore, TabLayout};
@@ -123,6 +124,8 @@ actions!(
         OpenPalette,
         /// Ctrl+Shift+P: the same box, searching commands.
         OpenCommandPalette,
+        /// Ctrl+E: LiteExplorer 独立 Everything 风格极速全盘搜索浮层。
+        OpenEverythingSearch,
         CloseTab,
         NextTab,
         PrevTab,
@@ -179,6 +182,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-t", OpenPalette, ctx),
         KeyBinding::new("ctrl-n", NewWindow, ctx),
         KeyBinding::new("ctrl-shift-p", OpenCommandPalette, ctx),
+        KeyBinding::new("ctrl-e", OpenEverythingSearch, ctx),
         KeyBinding::new("ctrl-w", CloseTab, ctx),
         KeyBinding::new("ctrl-shift-t", ReopenClosedTab, ctx),
         KeyBinding::new("ctrl-f4", CloseTab, ctx),
@@ -476,6 +480,8 @@ pub(crate) struct Workspace {
     opener_run: Option<(u64, u64)>,
     /// The Ctrl+T palette, open or fading out.
     pub(crate) palette: PaletteOverlay,
+    /// LiteExplorer 独立 Everything 风格极速全盘搜索浮层（Ctrl+E）。
+    pub(crate) everything: Option<(Entity<EverythingSearch>, Subscription)>,
     /// The network sign-in dialog and the archive password dialog (`dialogs.rs` keeps them).
     dialogs: dialogs::Dialogs,
     /// The card of a workspace and the saved one this window shows (`saved.rs` keeps it).
@@ -757,6 +763,7 @@ impl Workspace {
             tab_flash: None,
             opener_run: None,
             palette: PaletteOverlay::default(),
+            everything: None,
             dialogs: dialogs::Dialogs::default(),
             saved: saved::Saved::new(),
             pages: pages::Pages::default(),

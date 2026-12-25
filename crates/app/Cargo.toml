@@ -1,6 +1,6 @@
 [package]
 name = "arke-app"
-description = "Arke: a fast file explorer for Windows (GPUI app and Windows integration)"
+description = "LiteExplorer: a fast file explorer for Windows with Everything-style instant search"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -15,7 +15,7 @@ path = "src/lib.rs"
 doctest = false
 
 [[bin]]
-name = "arke"
+name = "liteexplorer"
 path = "src/main.rs"
 
 [dependencies]

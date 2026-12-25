@@ -270,7 +270,10 @@ pub fn frecent_hits(
             .modified
             .and_then(|m| m.duration_since(SystemTime::UNIX_EPOCH).ok())
             .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX));
-        if query.has_filters() && !query.accepts(&name, st.is_dir, st.size, modified) {
+        if query.has_filters()
+            && (!query.accepts(&name, st.is_dir, st.size, modified)
+                || !query.accepts_path(&item.path.to_string_lossy()))
+        {
             continue;
         }
         out.push(IndexHit::new(

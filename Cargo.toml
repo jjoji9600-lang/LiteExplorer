@@ -93,6 +93,8 @@ crc32fast = "1"
 # Content search: SIMD block scan for the needle (already in the build through regex and gpui)
 aho-corasick = "1"
 memchr = "2"
+# Everything-style `regex:` search filter (reuses regex already locked in Cargo.lock)
+regex = "1"
 tar = "0.4"
 # Office Open XML previews (.docx/.xlsx/.pptx): streaming XML reader, no DTD or entity expansion
 quick-xml = "0.42"

@@ -1067,7 +1067,9 @@ fn hand_root_items(
             dirs.push(PathBuf::from(&*entry.name));
         }
         progress.scanned.fetch_add(1, Ordering::Relaxed);
-        if (!filtered || entry_accepted(&spec.query, entry))
+        if (!filtered
+            || (entry_accepted(&spec.query, entry)
+                && path_ok(&spec.query, &spec.root, "", &entry.name)))
             && found(Came::Listed { prefix: "", entry }).is_break()
         {
             progress.truncated.store(true, Ordering::Relaxed);
@@ -1117,7 +1119,9 @@ fn from_index(
         }
         progress.scanned.fetch_add(1, Ordering::Relaxed);
         // Only a filter needs the item's entry made.
-        if (!filtered || entry_accepted(&spec.query, &item.entry()))
+        if (!filtered
+            || (entry_accepted(&spec.query, &item.entry())
+                && path_ok(&spec.query, &spec.root, "", item.rel)))
             && found(Came::Indexed(item)).is_break()
         {
             progress.truncated.store(true, Ordering::Relaxed);
@@ -1135,6 +1139,20 @@ fn from_index(
 
 /// How long the walk waits for a listing before looking whether it was cancelled.
 const CANCEL_POLL: Duration = Duration::from_millis(50);
+
+/// 校验子目录搜索候选的完整路径是否满足 `path:` / `!path:` 过滤条件（无路径条件时零开销直接返回 true）。
+fn path_ok(query: &Query, root: &Path, prefix: &str, name: &str) -> bool {
+    if !query.needs_path_check() {
+        return true;
+    }
+    let mut full = root.to_string_lossy().into_owned();
+    if !full.ends_with(['\\', '/']) {
+        full.push(std::path::MAIN_SEPARATOR);
+    }
+    full.push_str(prefix);
+    full.push_str(name);
+    query.accepts_path(&full)
+}
 
 /// Walks breadth first from the folders `start` (relative to the root; their contents, not
 /// them): `threads` list folders (one keeps the order folders were found in), this thread takes
@@ -1203,7 +1221,9 @@ fn walk_items(
                 let _ = work_tx.send(rel_dir.join(&*entry.name));
             }
             progress.scanned.fetch_add(1, Ordering::Relaxed);
-            if (!filtered || entry_accepted(&spec.query, &entry))
+            if (!filtered
+                || (entry_accepted(&spec.query, &entry)
+                    && path_ok(&spec.query, &spec.root, &prefix, &entry.name)))
                 && found(Came::Listed {
                     prefix: &prefix,
                     entry: &entry,

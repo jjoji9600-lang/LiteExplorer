@@ -14,7 +14,10 @@ use gpui::{App, Context, Entity, SharedString, Window, prelude::*};
 use rust_i18n::t;
 
 use super::sides::Spot;
-use super::{NewTab, OpenCommandPalette, OpenPalette, Workspace, home, sidebar};
+use super::{
+    NewTab, OpenCommandPalette, OpenEverythingSearch, OpenPalette, Workspace, home, sidebar,
+};
+use crate::everything_search::{EverythingSearch, EverythingSearchEvent};
 use crate::explorer::Explorer;
 use crate::palette::{Candidate, Command, LocationPalette, PaletteEvent, Source, Target};
 
@@ -114,10 +117,106 @@ impl Workspace {
         window.defer(cx, move |window, cx| window.dispatch_action(action, cx));
     }
 
+    /// Ctrl+E: 打开 Everything 风格极速全盘搜索浮层（与 Ctrl+T 面板互斥）。
+    pub(super) fn open_everything_search(
+        &mut self,
+        _: &OpenEverythingSearch,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.everything.is_some() {
+            return;
+        }
+        // 与位置面板互斥，打开时先收起 Ctrl+T 面板
+        self.palette.open = None;
+        let view = cx.new(|cx| EverythingSearch::new(window, cx));
+        let sub = cx.subscribe_in(&view, window, Self::on_everything_event);
+        self.everything = Some((view, sub));
+        cx.notify();
+    }
+
+    fn close_everything(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.everything = None;
+        self.focus_active(window, cx);
+        cx.notify();
+    }
+
+    pub(super) fn dismiss_everything(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_everything(window, cx);
+    }
+
+    fn on_everything_event(
+        &mut self,
+        _: &Entity<EverythingSearch>,
+        event: &EverythingSearchEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            EverythingSearchEvent::Open(path, is_dir) => {
+                let path = path.clone();
+                let is_dir = *is_dir;
+                self.close_everything(window, cx);
+                if is_dir {
+                    let at = self.end_of_tabs();
+                    self.open_folder_tab(path, at, true, window, cx);
+                } else {
+                    self.active_view()
+                        .update(cx, |e, cx| e.open_file_elsewhere(path, cx));
+                }
+            }
+            EverythingSearchEvent::Reveal(path) => {
+                let path = path.clone();
+                self.close_everything(window, cx);
+                if let (Some(parent), Some(name)) = (path.parent(), path.file_name()) {
+                    let select = vec![Arc::from(name.to_string_lossy().as_ref())];
+                    self.open_external(
+                        arke_core::takeover::Target::Folder(parent.to_path_buf()),
+                        select,
+                        window,
+                        cx,
+                    );
+                }
+            }
+            EverythingSearchEvent::OpenInSplit(path) => {
+                let target = if path.is_dir() {
+                    path.clone()
+                } else {
+                    path.parent()
+                        .map_or_else(|| path.clone(), Path::to_path_buf)
+                };
+                self.close_everything(window, cx);
+                let tab_ix = self.active;
+                let from_pane = self.tabs[tab_ix].active_pane;
+                self.open_in_split(tab_ix, from_pane, target, window, cx);
+            }
+            EverythingSearchEvent::CopyPath(path) => {
+                let text = path.display().to_string();
+                cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
+                self.close_everything(window, cx);
+            }
+            EverythingSearchEvent::OpenInTab(query) => {
+                let query = query.clone();
+                self.close_everything(window, cx);
+                self.active_view()
+                    .update(cx, |e, cx| e.search_computer(query, window, cx));
+            }
+            EverythingSearchEvent::OpenSearchSettings => {
+                self.close_everything(window, cx);
+                self.open_settings_for_search(window, cx);
+            }
+            EverythingSearchEvent::Dismissed => {
+                self.dismiss_everything(window, cx);
+            }
+        }
+    }
+
     fn show_palette(&mut self, commands: bool, window: &mut Window, cx: &mut Context<Self>) {
         if self.palette.open.is_some() {
             return;
         }
+        // 与极速搜索浮层互斥
+        self.everything = None;
         let current = self.current_dir(cx);
         let mut candidates: Vec<Candidate> = Vec::new();
         let mut push =

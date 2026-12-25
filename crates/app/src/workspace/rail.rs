@@ -614,6 +614,10 @@ impl Sidebar {
     /// Vertical tabs: the sidebar top row has the Arke mark, then back, forward and refresh for the
     /// active pane (like Arc); the rest is window drag area. The mark sits on the sidebar's icon
     /// column; no name, since the taskbar and Alt+Tab already show it.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "brand row includes quick-search button beside existing nav buttons"
+    )]
     pub(super) fn render_brand_row(&self, cx: &App) -> Option<gpui::Div> {
         use crate::explorer::{GoForward, Refresh, ghost_button, ghost_button_signal};
         let view = self.props.view.clone()?;
@@ -710,6 +714,28 @@ impl Sidebar {
                         .h_full()
                         .flex_1()
                         .min_w_0(),
+                )
+                .child(
+                    div()
+                        .flex_none()
+                        .pr(theme::s_2())
+                        .child(ghost_button(
+                            "quick-search",
+                            Icon::Search,
+                            true,
+                            crate::commands::with_key(
+                                t!("cmd.everything_search"),
+                                "everything_search",
+                                cx,
+                            ),
+                            self.on_window(|this, _: &ClickEvent, window, cx| {
+                                this.open_everything_search(
+                                    &super::OpenEverythingSearch,
+                                    window,
+                                    cx,
+                                );
+                            }),
+                        )),
                 )
                 .children(toggle),
         )

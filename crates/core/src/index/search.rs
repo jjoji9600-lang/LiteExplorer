@@ -133,17 +133,19 @@ impl Index {
             cancelled: false,
         };
         let query = s.query;
-        if query.is_empty() || self.nodes.is_empty() {
+        if query.is_empty() || query.regex_invalid || self.nodes.is_empty() {
             return empty;
         }
+        let moved = delta.filter(|d| d.has_moves());
         let (dir_part, name_part) = split_query(query.text.trim());
         if name_part.is_empty() && (!query.has_filters() || query.names == NameMatch::Similar) {
             return empty;
         }
         let pattern = (!name_part.is_empty()).then(|| name_pattern(name_part, query.names));
         let exact = ExactMatch::of(dir_part, name_part, query.names);
-        // With a folder condition, keep more candidates and filter by path afterwards.
-        let keep = if dir_part.is_some() {
+        // 含文件夹条件或有移动 delta 的路径条件时，多保留候选并在 finish 中按最新完整路径复核。
+        let post_path_check = moved.is_some() && query.needs_path_check();
+        let keep = if dir_part.is_some() || post_path_check {
             s.limit * 20
         } else {
             s.limit
@@ -180,7 +182,7 @@ impl Index {
             names: first.as_ref(),
             ..matching
         };
-        let results = self.scan_nodes(s, &matching, total, threads, &cancelled);
+        let results = self.scan_nodes(s, &matching, total, threads, post_path_check, &cancelled);
         if cancelled() {
             return SearchResult {
                 cancelled: true,
@@ -207,13 +209,14 @@ impl Index {
             pattern.as_ref(),
             dir_part.map(|d| (d, query.names)),
             exact.as_ref().filter(|e| e.dir.is_some()),
+            query.needs_path_check().then_some(query),
             s.limit,
-            delta.filter(|d| d.has_moves()),
+            moved,
         );
         SearchResult {
             hits,
             matched,
-            count: dir_part.is_none().then_some(count),
+            count: (dir_part.is_none() && !post_path_check).then_some(count),
             cancelled: false,
         }
     }
@@ -226,6 +229,7 @@ impl Index {
         m: &Matching,
         total: usize,
         threads: usize,
+        skip_path_in_scan: bool,
         cancelled: &(dyn Fn() -> bool + Sync),
     ) -> Vec<Chunk> {
         // Small chunks: faster (performance) cores naturally do more, nobody waits on the slowest
@@ -235,6 +239,8 @@ impl Index {
             WORK.with_borrow_mut(|slot| {
                 let work = slot.get_or_insert_with(Work::new);
                 work.top.clear();
+                // 每次扫描清空父目录缓存，避免跨 Index 实例复用旧的节点 id。
+                work.parent_paths.clear();
                 let mut out = Chunk::default();
                 loop {
                     let start = next.fetch_add(CHUNK, Ordering::Relaxed);
@@ -242,7 +248,7 @@ impl Index {
                         break;
                     }
                     let range = start..(start + CHUNK).min(total);
-                    self.scan(s, range, m, work, &mut out);
+                    self.scan(s, range, m, skip_path_in_scan, work, &mut out);
                 }
                 out.top = work.top.drain().map(|Reverse(x)| x).collect();
                 out
@@ -265,15 +271,21 @@ impl Index {
 
     /// Scans one chunk: `range` is a span of ids (positions in `within` when set). With the first
     /// pass done ([`Matching::names`]) a node's name is only looked up there.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "hot scan loop keeps path check inline without extra helper indirection"
+    )]
     fn scan(
         &self,
         s: &Search,
         range: std::ops::Range<usize>,
         m: &Matching,
+        skip_path_in_scan: bool,
         work: &mut Work,
         out: &mut Chunk,
     ) {
         let query = s.query;
+        let check_path = !skip_path_in_scan && query.needs_path_check();
         // Each column (owned or mapped) resolved to a plain slice once per chunk, not per item.
         let (nodes, mtimes, sizes) = (&*self.nodes, &*self.mtimes, self.sizes());
         let names: &str = &self.names;
@@ -303,14 +315,15 @@ impl Index {
                 !query.has_filters()
                     || query.accepts(name, is_dir, sizes.get(id as usize), i64::from(mtime))
             };
-            let (score, len, excluded) = if let Some(first) = m.names {
+            let (score, len, excluded, matched_name) = if let Some(first) = m.names {
                 let Some(hit) = first.get(node.name) else {
                     continue;
                 };
-                if query.has_filters() && !accepts(name_entry(names, node.name).unwrap_or("")) {
+                let name = name_entry(names, node.name).unwrap_or("");
+                if query.has_filters() && !accepts(name) {
                     continue;
                 }
-                (hit.score, hit.len, hit.excluded)
+                (hit.score, hit.len, hit.excluded, name)
             } else {
                 let Some(entry) = node_entry(names, node.name) else {
                     continue;
@@ -337,8 +350,30 @@ impl Index {
                     .exclude
                     .is_some_and(|exact| entry_score(m.needle, exact, &entry, work).is_some());
                 // Names are at most NAME_MAX bytes, so this fits.
-                (score, entry.name.len() as u16, excluded)
+                (score, entry.name.len() as u16, excluded, entry.name)
             };
+            // 若查询包含 `path:` / `!path:`，使用线程局部父目录缓存校验完整路径。
+            if check_path {
+                let parent = node.parent();
+                let full_path = if parent == NO_PARENT {
+                    matched_name.to_owned()
+                } else {
+                    let dir = work
+                        .parent_paths
+                        .entry(parent)
+                        .or_insert_with(|| self.parent_path(parent).to_string_lossy().into_owned());
+                    let mut full = String::with_capacity(dir.len() + 1 + matched_name.len());
+                    full.push_str(dir);
+                    if !dir.ends_with(['\\', '/']) {
+                        full.push(std::path::MAIN_SEPARATOR);
+                    }
+                    full.push_str(matched_name);
+                    full
+                };
+                if !query.accepts_path(&full_path) {
+                    continue;
+                }
+            }
             // Before leaving exact names out: narrowing needs every fuzzy match.
             if s.collect_matched {
                 out.ids.push(id);
@@ -504,6 +539,7 @@ impl Index {
         pattern: Option<&Pattern>,
         dir: Option<(&str, NameMatch)>,
         exact: Option<&ExactMatch>,
+        path_query: Option<&Query>,
         limit: usize,
         moved: Option<&Delta>,
     ) -> Vec<IndexHit> {
@@ -554,6 +590,11 @@ impl Index {
                 }
             }
             let path = self.path_now(id, moved);
+            if let Some(q) = path_query
+                && !q.accepts_path(&path.to_string_lossy())
+            {
+                continue;
+            }
             let name = self.name(node);
             indices.clear();
             if let Some(pattern) = pattern {
@@ -744,6 +785,8 @@ struct Work {
     matcher: Matcher,
     buf: Vec<char>,
     top: BinaryHeap<Reverse<Rank>>,
+    /// 线程局部父目录路径缓存，仅供 `path:` / `!path:` 过滤使用（每次扫描开始时清空）。
+    parent_paths: HashMap<u32, String>,
 }
 
 /// Scratch spaces created so far (tests check they are reused across queries).
@@ -758,6 +801,7 @@ impl Work {
             matcher: Matcher::new(nucleo::Config::DEFAULT.match_paths()),
             buf: Vec::new(),
             top: BinaryHeap::new(),
+            parent_paths: HashMap::new(),
         }
     }
 }

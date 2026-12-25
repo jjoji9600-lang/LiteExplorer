@@ -145,6 +145,42 @@ impl TypeFilter {
     }
 }
 
+/// Compiled regular expression filter for `regex:` syntax.
+/// Uses `raw` for equality comparison so [`Query`] stays `PartialEq + Eq`.
+#[derive(Clone, Debug)]
+pub struct CompiledRegex {
+    /// Original pattern string as typed by the user.
+    pub raw: String,
+    compiled: std::sync::Arc<regex::Regex>,
+}
+
+impl CompiledRegex {
+    /// Compiles a case-insensitive regular expression pattern.
+    fn parse(raw: &str) -> Option<Self> {
+        let compiled = regex::RegexBuilder::new(raw)
+            .case_insensitive(true)
+            .build()
+            .ok()?;
+        Some(Self {
+            raw: raw.to_owned(),
+            compiled: std::sync::Arc::new(compiled),
+        })
+    }
+
+    /// Returns whether `text` matches this regular expression.
+    pub fn is_match(&self, text: &str) -> bool {
+        self.compiled.is_match(text)
+    }
+}
+
+impl PartialEq for CompiledRegex {
+    fn eq(&self, other: &Self) -> bool {
+        self.raw == other.raw
+    }
+}
+
+impl Eq for CompiledRegex {}
+
 /// Parsed global search input: name text plus filters (see the module docs).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Query {
@@ -169,6 +205,22 @@ pub struct Query {
     /// the list of tagged items, so whoever has it takes this out ([`std::mem::take`]) and searches
     /// among them; left in, nothing passes [`Self::accepts`].
     pub tags: Vec<Vec<String>>,
+    /// Everything 语法：`path:xxx` 正向完整路径子串过滤（已统一分隔符并转为小写）。
+    pub path_terms: Vec<String>,
+    /// Everything 语法：`!word` 排除文件名包含指定子串的项（小写存储）。
+    pub exclude_terms: Vec<String>,
+    /// Everything 语法：`!ext:tmp;bak` / `!*.log` 排除指定扩展名（小写无点）。
+    pub exclude_ext: Vec<String>,
+    /// Everything 语法：`!path:node_modules` 排除完整路径包含指定片段的项（小写、统一分隔符）。
+    pub exclude_paths: Vec<String>,
+    /// Everything 语法：`!*_bak*` 排除匹配通配符的文件名。
+    pub exclude_globs: Vec<Wildcard>,
+    /// Everything 语法：`a | b` 或逻辑分组；每组内至少命中一个分支（支持通配符或子串）。
+    pub or_groups: Vec<Vec<String>>,
+    /// Everything 语法：`regex:pattern` 正则过滤（默认不区分大小写）。
+    pub regex: Option<CompiledRegex>,
+    /// 正则表达式语法不完整或非法时为 `true`（安全返回空结果而不 panic）。
+    pub regex_invalid: bool,
     /// How the name text matches (not part of the typed text; [`Self::parse`] gives
     /// [`NameMatch::Any`]).
     pub names: NameMatch,
@@ -293,11 +345,20 @@ const KB: u64 = 1024;
 
 impl Query {
     /// Parses `input`; unrecognized `xxx:` tokens stay part of the name text.
+    /// Supports Everything-style `!` exclusions, `|` OR groups, `path:` and `regex:`.
     pub fn parse(input: &str, clock: Clock) -> Self {
         let mut q = Self::default();
         let mut text: Vec<&str> = Vec::new();
-        for (_, token) in tokens(input) {
-            if !q.apply_filter(token, clock) {
+        let raw_tokens = tokens(input);
+        let groups = group_or_tokens(&raw_tokens);
+        for group in groups {
+            if group.len() > 1 {
+                q.apply_or_group(&group);
+                continue;
+            }
+            if let Some(token) = group.first().copied()
+                && !q.apply_filter(token, clock)
+            {
                 text.push(token);
             }
         }
@@ -309,8 +370,9 @@ impl Query {
         q
     }
 
-    /// Whether any filter (extension, size, date, kind, type, wildcard name, tag) is set. Content
-    /// search (`content:`) is not one of them; see [`Self::content_needle`].
+    /// Whether any filter (extension, size, date, kind, type, wildcard name, tag, Everything
+    /// exclusion/OR/path/regex) is set. Content search (`content:`) is not one of them; see
+    /// [`Self::content_needle`].
     pub const fn has_filters(&self) -> bool {
         !self.ext.is_empty()
             || self.size.is_some()
@@ -319,6 +381,19 @@ impl Query {
             || !self.types.is_empty()
             || !self.globs.is_empty()
             || !self.tags.is_empty()
+            || !self.path_terms.is_empty()
+            || !self.exclude_terms.is_empty()
+            || !self.exclude_ext.is_empty()
+            || !self.exclude_paths.is_empty()
+            || !self.exclude_globs.is_empty()
+            || !self.or_groups.is_empty()
+            || self.regex.is_some()
+            || self.regex_invalid
+    }
+
+    /// Whether this query requires inspecting the full path (`path:` or `!path:`).
+    pub const fn needs_path_check(&self) -> bool {
+        !self.path_terms.is_empty() || !self.exclude_paths.is_empty()
     }
 
     /// Text to search for inside files: `content:` with something after it.
@@ -340,12 +415,23 @@ impl Query {
             && self.types == other.types
             && self.globs == other.globs
             && self.tags == other.tags
+            && self.path_terms == other.path_terms
+            && self.exclude_terms == other.exclude_terms
+            && self.exclude_ext == other.exclude_ext
+            && self.exclude_paths == other.exclude_paths
+            && self.exclude_globs == other.exclude_globs
+            && self.or_groups == other.or_groups
+            && self.regex == other.regex
+            && self.regex_invalid == other.regex_invalid
             && self.content_needle() == other.content_needle()
     }
 
     /// Whether an item passes the filters (fuzzy name matching not included). `modified` is
     /// Unix seconds, 0 if unknown.
     pub fn accepts(&self, name: &str, is_dir: bool, size: u64, modified: i64) -> bool {
+        if self.regex_invalid {
+            return false;
+        }
         match self.kind {
             Some(Kind::File) if is_dir => return false,
             Some(Kind::Folder) if !is_dir => return false,
@@ -362,6 +448,44 @@ impl Query {
             if !self.ext.iter().any(|e| e.eq_ignore_ascii_case(ext)) {
                 return false;
             }
+        }
+        if !self.exclude_ext.is_empty()
+            && !is_dir
+            && let Some(at) = name.rfind('.')
+            && at > 0
+        {
+            let ext = &name[at + 1..];
+            if self.exclude_ext.iter().any(|e| e.eq_ignore_ascii_case(ext)) {
+                return false;
+            }
+        }
+        if !self.exclude_globs.is_empty() && self.exclude_globs.iter().any(|g| g.is_match(name)) {
+            return false;
+        }
+        if !self.exclude_terms.is_empty() {
+            let lower = name.to_lowercase();
+            if self.exclude_terms.iter().any(|t| lower.contains(t)) {
+                return false;
+            }
+        }
+        if !self.or_groups.is_empty() {
+            let lower = name.to_lowercase();
+            if !self.or_groups.iter().all(|branches| {
+                branches.iter().any(|branch| {
+                    if has_wildcard(branch) {
+                        Wildcard::new(branch).is_match(name)
+                    } else {
+                        lower.contains(branch)
+                    }
+                })
+            }) {
+                return false;
+            }
+        }
+        if let Some(regex) = &self.regex
+            && !regex.is_match(name)
+        {
+            return false;
         }
         if let Some((lo, hi)) = self.size
             && !(lo..=hi).contains(&size)
@@ -380,7 +504,68 @@ impl Query {
         !(is_dir && self.content_needle().is_some())
     }
 
+    /// 校验完整路径是否满足 `path:` 与 `!path:` 过滤条件（统一将 `/` 视为 `\`，大小写不敏感）。
+    pub fn accepts_path(&self, full_path: &str) -> bool {
+        if !self.needs_path_check() {
+            return true;
+        }
+        let normalized = normalize_path_term(full_path);
+        if self.exclude_paths.iter().any(|p| normalized.contains(p)) {
+            return false;
+        }
+        self.path_terms.iter().all(|p| normalized.contains(p))
+    }
+
+    /// 处理 `a | b` 或逻辑分组：若全为扩展名模式（`*.x` / `ext:x`），直接并入 `self.ext` 以获得最佳扫描性能；
+    /// 否则作为名称分支存入 `self.or_groups`。
+    fn apply_or_group(&mut self, branches: &[&str]) {
+        let mut exts = Vec::new();
+        let mut all_ext = true;
+        for branch in branches {
+            let trimmed = branch.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if let Some(ext) = trimmed.strip_prefix("*.")
+                && !ext.is_empty()
+                && !ext.contains(['*', '?', '.', '\\', '/'])
+            {
+                exts.push(ext.to_lowercase());
+            } else if let Some((key, val)) = trimmed.split_once(':')
+                && key.eq_ignore_ascii_case("ext")
+                && !val.is_empty()
+            {
+                exts.extend(
+                    val.split([';', ','])
+                        .map(|e| e.trim_start_matches('.').to_lowercase())
+                        .filter(|e| !e.is_empty()),
+                );
+            } else {
+                all_ext = false;
+                break;
+            }
+        }
+        if all_ext && !exts.is_empty() {
+            self.ext.extend(exts);
+            return;
+        }
+        let names: Vec<String> = branches
+            .iter()
+            .map(|b| b.trim().trim_matches('"').to_lowercase())
+            .filter(|b| !b.is_empty())
+            .collect();
+        if !names.is_empty() {
+            self.or_groups.push(names);
+        }
+    }
+
     fn apply_filter(&mut self, token: &str, clock: Clock) -> bool {
+        // Everything 语法：`!` 开头的排除条件
+        if let Some(rest) = token.strip_prefix('!')
+            && !rest.is_empty()
+        {
+            return self.apply_exclusion(rest);
+        }
         if let Some(names) = tag_names(token) {
             // Nothing typed after it yet: no filter.
             if !names.is_empty() {
@@ -413,6 +598,25 @@ impl Query {
                         .map(|e| e.trim_start_matches('.').to_lowercase())
                         .filter(|e| !e.is_empty()),
                 );
+                true
+            }
+            "path" => {
+                let term = normalize_path_term(value.trim_matches('"'));
+                if !term.is_empty() {
+                    self.path_terms.push(term);
+                }
+                true
+            }
+            "regex" => {
+                let raw = value.trim_matches('"');
+                if raw.is_empty() {
+                    // 正在输入 `regex:` 尚未键入表达式，视作占位而不报错
+                    return true;
+                }
+                match CompiledRegex::parse(raw) {
+                    Some(compiled) => self.regex = Some(compiled),
+                    None => self.regex_invalid = true,
+                }
                 true
             }
             "size" => match parse_size_filter(value) {
@@ -457,6 +661,107 @@ impl Query {
             }
             _ => false,
         }
+    }
+
+    /// 解析 `!` 排除项：`!ext:tmp;bak`、`!*.log`、`!path:node_modules`、`!*_bak*`、`!word`。
+    fn apply_exclusion(&mut self, rest: &str) -> bool {
+        if let Some(ext) = rest.strip_prefix("*.")
+            && !ext.is_empty()
+            && !ext.contains(['*', '?', '.', '\\', '/'])
+        {
+            self.exclude_ext.push(ext.to_lowercase());
+            return true;
+        }
+        if let Some((key, value)) = rest.split_once(':') {
+            match key.to_ascii_lowercase().as_str() {
+                "ext" if !value.is_empty() => {
+                    self.exclude_ext.extend(
+                        value
+                            .split([';', ','])
+                            .map(|e| e.trim_start_matches('.').to_lowercase())
+                            .filter(|e| !e.is_empty()),
+                    );
+                    return true;
+                }
+                "path" => {
+                    let term = normalize_path_term(value.trim_matches('"'));
+                    if !term.is_empty() {
+                        self.exclude_paths.push(term);
+                    }
+                    return true;
+                }
+                _ => {}
+            }
+        }
+        let cleaned = rest.trim_matches('"');
+        if cleaned.is_empty() {
+            return true;
+        }
+        if has_wildcard(cleaned) && !cleaned.contains([':', '\\', '/']) {
+            self.exclude_globs.push(Wildcard::new(cleaned));
+        } else {
+            self.exclude_terms.push(cleaned.to_lowercase());
+        }
+        true
+    }
+}
+
+/// 规范化路径过滤词：统一 `/` 为 `\` 并转为小写，用于不区分大小写的路径匹配。
+fn normalize_path_term(raw: &str) -> String {
+    raw.replace('/', "\\").to_lowercase()
+}
+
+/// 将包含 `|` 的 token 序列合并为 OR 分组（同时支持 `a | b` 与 `a|b`，忽略双引号内的 `|`）。
+fn group_or_tokens<'a>(raw: &[(usize, &'a str)]) -> Vec<Vec<&'a str>> {
+    let mut groups: Vec<Vec<&'a str>> = Vec::new();
+    let mut pending_or = false;
+    for &(_, token) in raw {
+        if token == "|" {
+            pending_or = true;
+            continue;
+        }
+        let parts = split_inline_or(token);
+        if pending_or {
+            if let Some(last) = groups.last_mut() {
+                last.extend(parts);
+            } else {
+                groups.push(parts);
+            }
+            pending_or = false;
+        } else {
+            groups.push(parts);
+        }
+    }
+    groups
+}
+
+/// 在双引号外按 `|` 拆分单个 token（例如 `*.png|*.jpg` 或 `foo|bar`）。
+fn split_inline_or(token: &str) -> Vec<&str> {
+    if !token.contains('|') {
+        return vec![token];
+    }
+    let mut out = Vec::new();
+    let mut quoted = false;
+    let mut start = 0;
+    for (at, ch) in token.char_indices() {
+        if ch == '"' {
+            quoted = !quoted;
+        } else if ch == '|' && !quoted {
+            let piece = &token[start..at];
+            if !piece.is_empty() {
+                out.push(piece);
+            }
+            start = at + 1;
+        }
+    }
+    let tail = &token[start..];
+    if !tail.is_empty() {
+        out.push(tail);
+    }
+    if out.is_empty() {
+        vec![token]
+    } else {
+        out
     }
 }
 
@@ -1413,5 +1718,62 @@ mod tests {
         // The parsed name text: filters aren't part of it.
         assert!(!has_similar(&Query::parse("ext:pdf dm:today", tw()).text));
         assert_eq!(Query::parse("report", tw()).names, NameMatch::Any);
+    }
+
+    #[test]
+    fn everything_style_exclusions_or_path_and_regex() {
+        // ! 排除词、!*.ext、!ext:a;b、!*glob*
+        let q = Query::parse("!debug !*.log !ext:tmp;bak !*_old*", tw());
+        assert!(q.has_filters() && !q.is_empty());
+        assert!(q.accepts("main.rs", false, 10, 1));
+        assert!(!q.accepts("debug_main.rs", false, 10, 1));
+        assert!(!q.accepts("app.log", false, 10, 1));
+        assert!(!q.accepts("cache.TMP", false, 10, 1));
+        assert!(!q.accepts("data.bak", false, 10, 1));
+        assert!(!q.accepts("report_old_v2.docx", false, 10, 1));
+
+        // | 或逻辑（支持空格分隔和紧凑写法，扩展名 OR 自动合并到 ext）
+        let q = Query::parse("foo | bar", tw());
+        assert_eq!(q.or_groups, [vec!["foo", "bar"]]);
+        assert!(q.accepts("my_foo.txt", false, 1, 1));
+        assert!(q.accepts("BAR.txt", false, 1, 1));
+        assert!(!q.accepts("baz.txt", false, 1, 1));
+
+        let q = Query::parse("alpha|beta", tw());
+        assert_eq!(q.or_groups, [vec!["alpha", "beta"]]);
+        assert!(q.accepts("alpha.md", false, 1, 1));
+        assert!(q.accepts("beta.md", false, 1, 1));
+        assert!(!q.accepts("gamma.md", false, 1, 1));
+
+        let q = Query::parse("*.png | *.jpg", tw());
+        assert_eq!(q.ext, ["png", "jpg"]);
+        assert!(q.or_groups.is_empty());
+        assert!(q.accepts("a.PNG", false, 1, 1));
+        assert!(q.accepts("b.jpg", false, 1, 1));
+        assert!(!q.accepts("c.gif", false, 1, 1));
+
+        let q = Query::parse("report | summary !draft", tw());
+        assert!(q.accepts("q4_report.pdf", false, 1, 1));
+        assert!(q.accepts("exec_summary.pdf", false, 1, 1));
+        assert!(!q.accepts("report_draft.pdf", false, 1, 1));
+
+        // regex: 正则（默认忽略大小写）与非法正则安全降级
+        let q = Query::parse(r"regex:^app_\d+\.rs$", tw());
+        assert!(!q.regex_invalid);
+        assert!(q.accepts("APP_42.rs", false, 1, 1));
+        assert!(!q.accepts("app_abc.rs", false, 1, 1));
+
+        let bad = Query::parse("regex:[unclosed", tw());
+        assert!(bad.regex_invalid);
+        assert!(!bad.is_empty());
+        assert!(!bad.accepts("anything.txt", false, 1, 1));
+
+        // path: / !path: 完整路径过滤（大小写不敏感，统一 / 与 \）
+        let q = Query::parse(r"path:src\index *.rs !path:target", tw());
+        assert!(q.needs_path_check());
+        assert!(q.accepts_path(r"D:\repo\SRC\index\search.rs"));
+        assert!(q.accepts_path("D:/repo/src/index/search.rs"));
+        assert!(!q.accepts_path(r"D:\repo\target\src\index\gen.rs"));
+        assert!(!q.accepts_path(r"D:\repo\src\app\main.rs"));
     }
 }

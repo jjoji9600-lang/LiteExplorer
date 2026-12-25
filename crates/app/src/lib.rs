@@ -99,6 +99,7 @@ mod disk_turns;
 mod drive_check;
 mod drive_looks;
 mod droppable;
+mod everything_search;
 mod explorer;
 mod external;
 mod file_icons;

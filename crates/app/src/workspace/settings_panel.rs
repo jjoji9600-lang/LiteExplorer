@@ -545,6 +545,11 @@ impl Workspace {
         self.open_settings_on(registry::PageId::ContextMenu, window, cx);
     }
 
+    /// 打开设置 › 搜索页（用于一键管理全盘索引与 NTFS MFT/USN 实时服务）。
+    pub(super) fn open_settings_for_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_settings_on(registry::PageId::Search, window, cx);
+    }
+
     fn open_settings_on(
         &mut self,
         category: registry::PageId,

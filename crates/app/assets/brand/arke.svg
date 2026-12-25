@@ -1,90 +1,69 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
   <defs>
-    <!-- Shapes, reused for fills, clips and highlights -->
-    <path id="folderShape"
-      d="M30 51 H82 Q88 51 92 56 L100 67 H172 Q186 67 186 81 V184 Q186 198 172 198 H30 Q16 198 16 184 V65 Q16 51 30 51 Z"/>
-    <!-- Wing kept within the folder's width so the folder can fill most of the canvas; its tips
-         brought 10% lower (about the folder's bottom right corner, so its side stays on the
-         folder's edge), so the drawing can sit higher on the canvas (#1012) -->
-    <path id="wingShape" transform="translate(186 198) scale(1 0.9) translate(-186 -198)"
-      d="M74 198
-         C106 127.4 143.3 86.1 181.3 69.5
-         C193.6 60.2 200.6 46.8 200.1 24
-         C203.7 50.9 198.2 71.6 183.3 84
-         Q194 77.8 207.7 79.9
-         C208.1 102.6 199.4 112.9 186 117.1
-         Q196.5 115 208 117.1
-         C203.6 133.6 195.9 141.9 186 146
-         V184 Q186 198 172 198 Z"/>
-    <clipPath id="folderClip"><use href="#folderShape"/></clipPath>
-    <clipPath id="wingClip"><use href="#wingShape"/></clipPath>
-
-    <!-- Folder: deeper terracotta, lit from the top left -->
-    <linearGradient id="folder" x1="0" y1="0" x2="0.35" y2="1">
-      <stop offset="0" stop-color="#CE5C3C"/>
-      <stop offset="1" stop-color="#983822"/>
+    <!-- 深炭灰底板渐变：带微弱文件夹折角轮廓的暗黑极客风徽标 -->
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#1E2633"/>
+      <stop offset="0.55" stop-color="#141922"/>
+      <stop offset="1" stop-color="#0D1117"/>
     </linearGradient>
-    <!-- Soft inner bevel along the folder's top edge -->
-    <linearGradient id="folderBevel" gradientUnits="userSpaceOnUse" x1="0" y1="51" x2="0" y2="89">
-      <stop offset="0" stop-color="#FFD9C4" stop-opacity="0.75"/>
-      <stop offset="0.35" stop-color="#FFD9C4" stop-opacity="0.18"/>
-      <stop offset="1" stop-color="#FFD9C4" stop-opacity="0"/>
+    <!-- 顶部微光冷灰内描边 -->
+    <linearGradient id="borderGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#475569" stop-opacity="0.9"/>
+      <stop offset="0.5" stop-color="#2E3A4A" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#1E293B" stop-opacity="0.9"/>
     </linearGradient>
-    <!-- Slight darkening toward the folder's bottom edge -->
-    <linearGradient id="folderBase" gradientUnits="userSpaceOnUse" x1="0" y1="170" x2="0" y2="198">
-      <stop offset="0" stop-color="#3A1206" stop-opacity="0"/>
-      <stop offset="1" stop-color="#3A1206" stop-opacity="0.16"/>
+    <!-- 琥珀橙霓虹主图形渐变（LiteExplorer 几何 L 光轨） -->
+    <linearGradient id="amberGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FDE047"/>
+      <stop offset="0.35" stop-color="#FBBF24"/>
+      <stop offset="1" stop-color="#EA580C"/>
     </linearGradient>
-
-    <!-- Wing: darker at the root inside the folder, brightest at the tips -->
-    <linearGradient id="wing" gradientUnits="userSpaceOnUse" x1="80" y1="198" x2="200.1" y2="24">
-      <stop offset="0" stop-color="#D3613C"/>
-      <stop offset="0.5" stop-color="#EC7E51"/>
-      <stop offset="1" stop-color="#F9A979"/>
+    <!-- 翠绿检索准星/放大镜光圈渐变 -->
+    <linearGradient id="emeraldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#34D399"/>
+      <stop offset="1" stop-color="#059669"/>
     </linearGradient>
-    <!-- Curvature: the wing turns slightly darker away from its leading edge -->
-    <linearGradient id="wingTurn" gradientUnits="userSpaceOnUse" x1="160.4" y1="81.9" x2="197" y2="138.2">
-      <stop offset="0" stop-color="#3A1206" stop-opacity="0"/>
-      <stop offset="1" stop-color="#3A1206" stop-opacity="0.13"/>
+    <!-- 柔和微光层 -->
+    <linearGradient id="topSheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
-    <!-- Highlight on the leading edge, strongest toward the tip -->
-    <linearGradient id="wingEdge" gradientUnits="userSpaceOnUse" x1="96" y1="159" x2="200.1" y2="24">
-      <stop offset="0" stop-color="#FFF1E8" stop-opacity="0"/>
-      <stop offset="0.6" stop-color="#FFF1E8" stop-opacity="0.45"/>
-      <stop offset="1" stop-color="#FFF1E8" stop-opacity="0.8"/>
-    </linearGradient>
-
-    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%">
-      <feGaussianBlur stdDeviation="0.7"/>
-    </filter>
-    <filter id="castBlur" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="3.2"/>
-    </filter>
-    <!-- Soft shadow under the whole icon -->
-    <filter id="ground" x="-20%" y="-20%" width="140%" height="150%">
-      <feDropShadow dx="0" dy="4" stdDeviation="4.5" flood-color="#3A1408" flood-opacity="0.2"/>
-    </filter>
+    <path id="shellPath"
+      d="M44 40 H98 Q108 40 114 48 L124 62 H212 Q228 62 228 78 V196 Q228 214 210 214 H46 Q28 214 28 196 V58 Q28 40 44 40 Z"/>
+    <clipPath id="shellClip"><use href="#shellPath"/></clipPath>
   </defs>
 
-  <!-- Placed so the drawing's visual mass sits where File Explorer's folder icon's does: about
-       0.6 px below the center at 24 px. Drawn lower, beside the taskbar's other icons it read as
-       a step lower and smaller (#1012). -->
-  <g transform="translate(9 -17) translate(128 128) scale(0.95) translate(-128 -128) translate(-12 -10.75) scale(1.25)" filter="url(#ground)">
-    <!-- Folder -->
-    <use href="#folderShape" fill="url(#folder)"/>
-    <g clip-path="url(#folderClip)">
-      <rect x="0" y="160" width="256" height="60" fill="url(#folderBase)"/>
-      <use href="#folderShape" fill="none" stroke="url(#folderBevel)" stroke-width="3.5" filter="url(#soft)"/>
-      <!-- Shadow of the wing, falling only on the folder -->
-      <use href="#wingShape" fill="#3A1206" fill-opacity="0.42" transform="translate(-3 2)" filter="url(#castBlur)"/>
-    </g>
+  <!-- 轻微投影，增强在浅色与深色任务栏上的边界清晰度 -->
+  <path d="M44 45 H98 Q108 45 114 53 L124 67 H212 Q228 67 228 83 V201 Q228 219 210 219 H46 Q28 219 28 201 V63 Q28 45 44 45 Z"
+        fill="#000000" fill-opacity="0.32"/>
 
-    <!-- Wing -->
-    <use href="#wingShape" fill="url(#wing)"/>
-    <g clip-path="url(#wingClip)">
-      <use href="#wingShape" fill="url(#wingTurn)"/>
-      <path fill="none" stroke="url(#wingEdge)" transform="translate(186 198) scale(1 0.9) translate(-186 -198)" stroke-width="4" stroke-linecap="round" filter="url(#soft)"
-        d="M74 198 C106 127.4 143.3 86.1 181.3 69.5 C193.6 60.2 200.6 46.8 200.1 24"/>
-    </g>
+  <!-- 主体深炭灰几何文件夹底板 -->
+  <use href="#shellPath" fill="url(#bgGrad)" stroke="url(#borderGrad)" stroke-width="5"/>
+
+  <!-- 内部极简电路网格与顶部高光 -->
+  <g clip-path="url(#shellClip)">
+    <rect x="28" y="40" width="200" height="72" fill="url(#topSheen)"/>
+    <path d="M28 96 H228" stroke="#283445" stroke-width="2" stroke-opacity="0.7"/>
+    <path d="M128 96 V214" stroke="#222C3B" stroke-width="1.5" stroke-opacity="0.45"/>
+    <path d="M28 156 H228" stroke="#222C3B" stroke-width="1.5" stroke-opacity="0.45"/>
+    <!-- 顶部状态指示条：极客终端风格三点装饰 -->
+    <circle cx="52" cy="68" r="5" fill="#F59E0B"/>
+    <circle cx="70" cy="68" r="5" fill="#10B981"/>
+    <rect x="86" y="64" width="22" height="8" rx="4" fill="#334155"/>
   </g>
+
+  <!-- 核心几何 L 折角光轨（琥珀橙） -->
+  <path d="M62 110 H84 V166 H134 V186 H68 Q62 186 62 180 Z"
+        fill="url(#amberGrad)"/>
+  <!-- 右上辅助速度折线（呼应 > 提示符与极速感） -->
+  <path d="M98 118 L118 136 L98 154"
+        fill="none" stroke="#FBBF24" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.88"/>
+
+  <!-- 右下翠绿扫描放大镜光圈（象征 Everything 级毫秒检索） -->
+  <circle cx="172" cy="148" r="28" fill="#0D1117" fill-opacity="0.85" stroke="url(#emeraldGrad)" stroke-width="10"/>
+  <path d="M192 168 L210 186" stroke="url(#emeraldGrad)" stroke-width="11" stroke-linecap="round"/>
+  <!-- 准星中心微光点 -->
+  <circle cx="172" cy="148" r="6" fill="#34D399"/>
+  <path d="M172 132 V138 M172 158 V164 M156 148 H162 M182 148 H188"
+        stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-opacity="0.85"/>
 </svg>

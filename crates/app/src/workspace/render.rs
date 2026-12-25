@@ -195,6 +195,7 @@ impl Render for Workspace {
             }))
             .on_action(cx.listener(Self::open_palette))
             .on_action(cx.listener(Self::open_command_palette))
+            .on_action(cx.listener(Self::open_everything_search))
             .on_action(cx.listener(Self::open_settings))
             .on_action(cx.listener(Self::close_active))
             .on_action(cx.listener(Self::reopen_closed_tab))
@@ -375,6 +376,32 @@ impl Render for Workspace {
             .children(self.dialogs.net())
             .children(self.dialogs.archive_password())
             .children(self.saved.card())
+            .children(self.everything.as_ref().map(|(view, _)| {
+                // Ctrl+E 极速全盘搜索浮层：点击遮罩关闭
+                let veil = div()
+                    .id("everything-veil")
+                    .absolute()
+                    .inset_0()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .occlude()
+                    .bg(theme::scrim())
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|this, _: &MouseDownEvent, window, cx| {
+                            this.dismiss_everything(window, cx);
+                        }),
+                    )
+                    .child(above_palette())
+                    .child(crate::motion::appear(
+                        div().child(view.clone()),
+                        "everything-appear",
+                        0.,
+                        -crate::motion::SLIDE,
+                    ));
+                crate::motion::appear(veil, "everything-veil-appear", 0., 0.)
+            }))
             .children(self.palette.open.as_ref().map(|(palette, _)| {
                 // Ctrl+T: clicking the backdrop closes it.
                 let veil = div()

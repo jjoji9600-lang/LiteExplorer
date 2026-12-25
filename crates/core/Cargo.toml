@@ -30,6 +30,7 @@ ruzstd.workspace = true
 crc32fast.workspace = true
 aho-corasick.workspace = true
 memchr.workspace = true
+regex.workspace = true
 ignore.workspace = true
 sha1.workspace = true
 sha2.workspace = true

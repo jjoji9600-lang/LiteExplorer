@@ -877,3 +877,71 @@ fn queries_reuse_scan_threads() {
         "30 queries on {cpus} threads made {created} scratch spaces"
     );
 }
+
+#[test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn everything_syntax_filters_index_hits() {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\", vec![dir("proj"), dir("target")]);
+    fs.insert_dir(r"C:\proj", vec![dir("src"), file("notes.log")]);
+    fs.insert_dir(
+        r"C:\proj\src",
+        vec![
+            file("app_1.rs"),
+            file("app_2.rs"),
+            file("app_debug.rs"),
+            file("helper.rs"),
+            file("cover.png"),
+            file("thumb.jpg"),
+        ],
+    );
+    fs.insert_dir(r"C:\target", vec![file("app_9.rs")]);
+    let index = Index::build(
+        fs.as_ref(),
+        &[PathBuf::from(r"C:\")],
+        2,
+        &AtomicBool::new(false),
+        &BuildProgress::default(),
+        &|| {},
+        false,
+    );
+
+    // `!` 排除与 `!*.ext`
+    let mut rs = paths(&index.find(&q(r"*.rs !debug !path:target"), 20, false, 2));
+    rs.sort();
+    assert_eq!(
+        rs,
+        [
+            r"C:\proj\src\app_1.rs",
+            r"C:\proj\src\app_2.rs",
+            r"C:\proj\src\helper.rs",
+        ]
+    );
+
+    // `|` 或逻辑
+    let mut pics = paths(&index.find(&q(r"*.png | *.jpg"), 20, false, 2));
+    pics.sort();
+    assert_eq!(pics, [r"C:\proj\src\cover.png", r"C:\proj\src\thumb.jpg"]);
+
+    let mut named_or = paths(&index.find(&q(r"helper | notes !*.log"), 20, false, 2));
+    named_or.sort();
+    assert_eq!(named_or, [r"C:\proj\src\helper.rs"]);
+
+    // `regex:` 与非法正则
+    let mut re_hits = paths(&index.find(&q(r"regex:^app_\d+\.rs$ path:proj\src"), 20, false, 2));
+    re_hits.sort();
+    assert_eq!(re_hits, [r"C:\proj\src\app_1.rs", r"C:\proj\src\app_2.rs"]);
+    assert!(index.find(&q("regex:[unclosed"), 20, false, 2).is_empty());
+
+    // 仅 `path:` 条件
+    let mut p_hits = paths(&index.find(&q(r"path:proj\src app"), 20, false, 2));
+    p_hits.sort();
+    assert_eq!(
+        p_hits,
+        [
+            r"C:\proj\src\app_1.rs",
+            r"C:\proj\src\app_2.rs",
+            r"C:\proj\src\app_debug.rs",
+        ]
+    );
+}

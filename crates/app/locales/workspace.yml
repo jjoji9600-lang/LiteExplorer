@@ -2753,6 +2753,24 @@ cmd.command_palette:
   uk: Показати всі команди
   sk: Zobraziť všetky príkazy
   cs: Zobrazit všechny příkazy
+cmd.everything_search:
+  en: "Instant search (Everything)"
+  zh-TW: 極速全碟搜尋 (Everything)
+  zh-CN: 极速全盘搜索 (Everything)
+  de: "Sofortsuche (Everything)"
+  es: "Búsqueda instantánea (Everything)"
+  pt-BR: "Busca instantânea (Everything)"
+  ja: 高速検索 (Everything)
+  ru: "Мгновенный поиск (Everything)"
+  fr: "Recherche instantanée (Everything)"
+  ko: "빠른 검색 (Everything)"
+  th: "ค้นหาด่วน (Everything)"
+  vi: "Tìm kiếm tức thì (Everything)"
+  it: "Ricerca istantanea (Everything)"
+  pl: "Natychmiastowe wyszukiwanie (Everything)"
+  uk: "Миттєвий пошук (Everything)"
+  sk: "Okamžité vyhľadávanie (Everything)"
+  cs: "Okamžité vyhledávání (Everything)"
 cmd.go_to_folder:
   en: "New tab: go to folder"
   zh-TW: 新分頁：前往資料夾

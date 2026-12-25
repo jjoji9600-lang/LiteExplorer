@@ -169,6 +169,12 @@ pub(crate) static COMMANDS: &[Command] = &[
         crate::workspace::OpenCommandPalette
     ),
     command!(
+        "everything_search",
+        WORKSPACE,
+        ["ctrl-e"],
+        crate::workspace::OpenEverythingSearch
+    ),
+    command!(
         "go_to_folder",
         WORKSPACE,
         ["ctrl-t"],
@@ -602,6 +608,7 @@ pub(crate) fn find(id: &str) -> Option<&'static Command> {
 /// caller expects; the others leave the foreground alone.
 const MOVES_FOCUS: &[&str] = &[
     "command_palette",
+    "everything_search",
     "go_to_folder",
     "open_workspaces",
     "open_settings",
@@ -926,6 +933,7 @@ pub(crate) fn bind_defaults(cx: &mut App) {
     crate::explorer::bind_keys(cx);
     crate::workspace::bind_keys(cx);
     crate::palette::bind_keys(cx);
+    crate::everything_search::bind_keys(cx);
 }
 
 /// Whether `binding` is one of the default keys of `command`, which new keys replace.

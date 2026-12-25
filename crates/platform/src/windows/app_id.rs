@@ -43,11 +43,11 @@ use windows::core::PCWSTR;
 
 use crate::types::WindowRef;
 
-/// The installed copy's ID (the installer's shortcuts carry it too, `installer/arke.iss`).
-pub const INSTALLED: &str = "Koimsurai.Arke";
+/// The installed copy's ID (distinct from upstream Arke).
+pub const INSTALLED: &str = "LiteExplorer.App";
 
-/// What a relaunch shows: Arke's name.
-const DISPLAY_NAME: &str = "Arke";
+/// What a relaunch shows: LiteExplorer's name.
+const DISPLAY_NAME: &str = "LiteExplorer";
 
 /// The window properties Arke sets, the ID first.
 const KEYS: [PROPERTYKEY; 4] = [

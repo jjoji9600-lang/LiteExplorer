@@ -1521,7 +1521,8 @@ impl Default for Settings {
             external_preview: String::new(),
             external_preview_switch: String::new(),
             search_default: crate::explorer::scope::Scope::default(),
-            global_search: false,
+            // LiteExplorer 默认开启全盘本地索引，打开即享类似 Everything 的毫秒检索体验。
+            global_search: true,
             search_network: Vec::new(),
             search_network_auto: true,
             search_network_excluded: Vec::new(),
