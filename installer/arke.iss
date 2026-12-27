@@ -1,6 +1,6 @@
-﻿; Arke's installer (Inno Setup 6.7.4 or later; 6.6 brought dark mode).
+; Arke's installer (Inno Setup 6.7.4 or later; 6.6 brought dark mode).
 ;
-;   iscc /DAppVersion=0.4.0 /DArch=x64 /DSourceExe=..\dist\arke-0.4.0.exe /O..\dist installer\arke.iss
+;   iscc /DAppVersion=0.4.0 /DArch=x64 /DSourceExe=..\dist\liteexplorer-0.4.0.exe /O..\dist installer\arke.iss
 ;
 ; `cargo xtask build` runs this when Inno Setup is installed. It installs for the current user by
 ; default (%LOCALAPPDATA%\Programs\Arke, no administrator approval); the first dialog also offers
@@ -51,7 +51,7 @@
   #define WizardMode "dynamic"
 #endif
 #ifndef SourceExe
-  #error Pass /DSourceExe=<path to arke.exe>
+  #error Pass /DSourceExe=<path to liteexplorer.exe>
 #endif
 #if Arch == "arm64"
   #define ArchSuffix "-arm64"
@@ -62,18 +62,18 @@
 #endif
 
 [Setup]
-AppId={{3593FF9D-559F-4CAF-98F5-21A310C846D4}
-AppName=Arke
+AppId={{A7C93E41-52B8-4D1A-8E6F-9B0C1D2E3F4A}
+AppName=LiteExplorer
 AppVersion={#AppVersion}
-AppVerName=Arke {#AppVersion}
-AppPublisher=Arke contributors
-AppPublisherURL=https://github.com/Koimsurai/Arke
-AppSupportURL=https://github.com/Koimsurai/Arke/issues
-AppUpdatesURL=https://github.com/Koimsurai/Arke/releases
+AppVerName=LiteExplorer {#AppVersion}
+AppPublisher=LiteExplorer contributors
+AppPublisherURL=https://github.com/jjoji9600-lang/LiteExplorer
+AppSupportURL=https://github.com/jjoji9600-lang/LiteExplorer/issues
+AppUpdatesURL=https://github.com/jjoji9600-lang/LiteExplorer/releases
 VersionInfoVersion={#Copy(AppVersion, 1, Pos("-", AppVersion + "-") - 1)}
-VersionInfoProductName=Arke
-VersionInfoDescription=Arke setup
-DefaultDirName={autopf}\Arke
+VersionInfoProductName=LiteExplorer
+VersionInfoDescription=LiteExplorer setup
+DefaultDirName={autopf}\LiteExplorer
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
 PrivilegesRequired=lowest
@@ -81,10 +81,10 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed={#ArchAllowed}
 ArchitecturesInstallIn64BitMode={#ArchAllowed}
 MinVersion=10.0.17763
-OutputBaseFilename=arke-{#AppVersion}{#ArchSuffix}-setup
+OutputBaseFilename=liteexplorer-{#AppVersion}{#ArchSuffix}-setup
 SetupIconFile=..\crates\app\assets\brand\arke.ico
-UninstallDisplayIcon={app}\arke.exe
-UninstallDisplayName=Arke
+UninstallDisplayIcon={app}\liteexplorer.exe
+UninstallDisplayName=LiteExplorer
 WizardStyle=modern {#WizardMode}
 WizardSizePercent=100
 WizardImageFile=wizard-100.bmp,wizard-125.bmp,wizard-150.bmp,wizard-175.bmp,wizard-200.bmp
@@ -236,54 +236,54 @@ en.SelectTasksLabel2=Select the additional tasks you would like Setup to perform
 #if Arch == "arm64"
 ; What Setup says on a PC `ArchitecturesAllowed` leaves out (a Windows too old has a message of its
 ; own). Its usual text blames the version of Windows (#1507).
-en.WindowsVersionNotSupported=This is the ARM64 version of Arke, for Windows PCs with an ARM processor. This PC needs the other one: arke-setup.exe, on the same download page.
+en.WindowsVersionNotSupported=This is the ARM64 version of Arke, for Windows PCs with an ARM processor. This PC needs the other one: liteexplorer-setup.exe, on the same download page.
 #if ZhTw
-zhtw.WindowsVersionNotSupported=這是 Arke 的 ARM64 版，給使用 ARM 處理器的 Windows 電腦。這台電腦要用另一個安裝檔：同一個下載頁的 arke-setup.exe。
+zhtw.WindowsVersionNotSupported=這是 Arke 的 ARM64 版，給使用 ARM 處理器的 Windows 電腦。這台電腦要用另一個安裝檔：同一個下載頁的 liteexplorer-setup.exe。
 #endif
 #if ZhCn
-zhcn.WindowsVersionNotSupported=这是 Arke 的 ARM64 版，给使用 ARM 处理器的 Windows 电脑。这台电脑要用另一个安装包：同一个下载页的 arke-setup.exe。
+zhcn.WindowsVersionNotSupported=这是 Arke 的 ARM64 版，给使用 ARM 处理器的 Windows 电脑。这台电脑要用另一个安装包：同一个下载页的 liteexplorer-setup.exe。
 #endif
 #if LangJa
-ja.WindowsVersionNotSupported=これは ARM64 版の Arke です。ARM プロセッサを搭載した Windows PC 用です。この PC には別のインストーラー arke-setup.exe が必要です。同じダウンロードページにあります。
+ja.WindowsVersionNotSupported=これは ARM64 版の Arke です。ARM プロセッサを搭載した Windows PC 用です。この PC には別のインストーラー liteexplorer-setup.exe が必要です。同じダウンロードページにあります。
 #endif
 #if LangDe
-de.WindowsVersionNotSupported=Dies ist die ARM64-Version von Arke für Windows-PCs mit ARM-Prozessor. Dieser PC benötigt die andere Version: arke-setup.exe auf derselben Download-Seite.
+de.WindowsVersionNotSupported=Dies ist die ARM64-Version von Arke für Windows-PCs mit ARM-Prozessor. Dieser PC benötigt die andere Version: liteexplorer-setup.exe auf derselben Download-Seite.
 #endif
 #if LangEs
-es.WindowsVersionNotSupported=Esta es la versión ARM64 de Arke, para PC con Windows y procesador ARM. Este PC necesita la otra: arke-setup.exe, en la misma página de descarga.
+es.WindowsVersionNotSupported=Esta es la versión ARM64 de Arke, para PC con Windows y procesador ARM. Este PC necesita la otra: liteexplorer-setup.exe, en la misma página de descarga.
 #endif
 #if LangPtBr
-ptbr.WindowsVersionNotSupported=Esta é a versão ARM64 do Arke, para PCs com Windows e processador ARM. Este PC precisa da outra: arke-setup.exe, na mesma página de download.
+ptbr.WindowsVersionNotSupported=Esta é a versão ARM64 do Arke, para PCs com Windows e processador ARM. Este PC precisa da outra: liteexplorer-setup.exe, na mesma página de download.
 #endif
 #if LangRu
-ru.WindowsVersionNotSupported=Это версия Arke для ARM64, предназначенная для компьютеров Windows с процессором ARM. Для этого компьютера нужна другая версия: arke-setup.exe на той же странице загрузки.
+ru.WindowsVersionNotSupported=Это версия Arke для ARM64, предназначенная для компьютеров Windows с процессором ARM. Для этого компьютера нужна другая версия: liteexplorer-setup.exe на той же странице загрузки.
 #endif
 #if LangFr
-fr.WindowsVersionNotSupported=Ceci est la version ARM64 d'Arke, pour les PC Windows à processeur ARM. Ce PC a besoin de l'autre version : arke-setup.exe, sur la même page de téléchargement.
+fr.WindowsVersionNotSupported=Ceci est la version ARM64 d'Arke, pour les PC Windows à processeur ARM. Ce PC a besoin de l'autre version : liteexplorer-setup.exe, sur la même page de téléchargement.
 #endif
 #if LangKo
-ko.WindowsVersionNotSupported=이 설치 파일은 ARM 프로세서를 사용하는 Windows PC용 Arke ARM64 버전입니다. 이 PC에는 같은 다운로드 페이지에 있는 다른 설치 파일인 arke-setup.exe가 필요합니다.
+ko.WindowsVersionNotSupported=이 설치 파일은 ARM 프로세서를 사용하는 Windows PC용 Arke ARM64 버전입니다. 이 PC에는 같은 다운로드 페이지에 있는 다른 설치 파일인 liteexplorer-setup.exe가 필요합니다.
 #endif
 #if LangTh
-th.WindowsVersionNotSupported=นี่คือ Arke รุ่น ARM64 สำหรับพีซี Windows ที่ใช้โปรเซสเซอร์ ARM พีซีเครื่องนี้ต้องใช้อีกรุ่นหนึ่ง คือ arke-setup.exe ในหน้าดาวน์โหลดเดียวกัน
+th.WindowsVersionNotSupported=นี่คือ Arke รุ่น ARM64 สำหรับพีซี Windows ที่ใช้โปรเซสเซอร์ ARM พีซีเครื่องนี้ต้องใช้อีกรุ่นหนึ่ง คือ liteexplorer-setup.exe ในหน้าดาวน์โหลดเดียวกัน
 #endif
 #if LangVi
-vi.WindowsVersionNotSupported=Đây là bản ARM64 của Arke, dành cho PC Windows dùng bộ xử lý ARM. PC này cần bản còn lại: arke-setup.exe, trên cùng trang tải xuống.
+vi.WindowsVersionNotSupported=Đây là bản ARM64 của Arke, dành cho PC Windows dùng bộ xử lý ARM. PC này cần bản còn lại: liteexplorer-setup.exe, trên cùng trang tải xuống.
 #endif
 #if LangIt
-it.WindowsVersionNotSupported=Questa è la versione ARM64 di Arke, per PC Windows con processore ARM. Questo PC richiede l'altra versione: arke-setup.exe, nella stessa pagina di download.
+it.WindowsVersionNotSupported=Questa è la versione ARM64 di Arke, per PC Windows con processore ARM. Questo PC richiede l'altra versione: liteexplorer-setup.exe, nella stessa pagina di download.
 #endif
 #if LangPl
-pl.WindowsVersionNotSupported=To jest wersja ARM64 programu Arke, przeznaczona dla komputerów z systemem Windows i procesorem ARM. Ten komputer wymaga drugiej wersji: arke-setup.exe, na tej samej stronie pobierania.
+pl.WindowsVersionNotSupported=To jest wersja ARM64 programu Arke, przeznaczona dla komputerów z systemem Windows i procesorem ARM. Ten komputer wymaga drugiej wersji: liteexplorer-setup.exe, na tej samej stronie pobierania.
 #endif
 #if LangUk
-uk.WindowsVersionNotSupported=Це версія Arke для ARM64, призначена для комп'ютерів Windows із процесором ARM. Цьому комп'ютеру потрібна інша версія: arke-setup.exe на тій самій сторінці завантаження.
+uk.WindowsVersionNotSupported=Це версія Arke для ARM64, призначена для комп'ютерів Windows із процесором ARM. Цьому комп'ютеру потрібна інша версія: liteexplorer-setup.exe на тій самій сторінці завантаження.
 #endif
 #if LangSk
-sk.WindowsVersionNotSupported=Toto je verzia Arke pre ARM64, určená pre počítače s Windows a procesorom ARM. Tento počítač potrebuje druhú verziu: arke-setup.exe na tej istej stránke na stiahnutie.
+sk.WindowsVersionNotSupported=Toto je verzia Arke pre ARM64, určená pre počítače s Windows a procesorom ARM. Tento počítač potrebuje druhú verziu: liteexplorer-setup.exe na tej istej stránke na stiahnutie.
 #endif
 #if LangCs
-cs.WindowsVersionNotSupported=Toto je verze Arke pro ARM64, určená pro počítače s Windows a procesorem ARM. Tento počítač potřebuje druhou verzi: arke-setup.exe na stejné stránce ke stažení.
+cs.WindowsVersionNotSupported=Toto je verze Arke pro ARM64, určená pro počítače s Windows a procesorem ARM. Tento počítač potřebuje druhou verzi: liteexplorer-setup.exe na stejné stránce ke stažení.
 #endif
 #endif
 
@@ -344,45 +344,45 @@ cs.KeepSettings=Ponechat nastavení Arke, připnuté složky a pracovní prostor
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "arke.exe.new"; Flags: ignoreversion; AfterInstall: PutNewIn
+Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "liteexplorer.exe.new"; Flags: ignoreversion; AfterInstall: PutNewIn
 
 [UninstallDelete]
-; Setup only knows arke.exe.new.
-Type: files; Name: "{app}\arke.exe"
-Type: files; Name: "{app}\arke.exe.kept*"
+; Setup only knows liteexplorer.exe.new.
+Type: files; Name: "{app}\liteexplorer.exe"
+Type: files; Name: "{app}\liteexplorer.exe.kept*"
 
 [Icons]
 ; The installed copy's AppUserModelID (`crates/platform/src/windows/app_id.rs`): pinned from
-; these, Arke shares the taskbar button of its windows (#589).
+; these, LiteExplorer shares the taskbar button of its windows.
 ; An update makes none (`Updating`): one the user deleted stays deleted, one they moved stays where
-; it is, and one that is there isn't touched (it points at the same arke.exe).
-Name: "{autoprograms}\Arke"; Filename: "{app}\arke.exe"; AppUserModelID: "Koimsurai.Arke"; Check: IsFirstInstall
-Name: "{autodesktop}\Arke"; Filename: "{app}\arke.exe"; AppUserModelID: "Koimsurai.Arke"; Tasks: desktopicon; Check: IsFirstInstall
+; it is, and one that is there isn't touched (it points at the same liteexplorer.exe).
+Name: "{autoprograms}\LiteExplorer"; Filename: "{app}\liteexplorer.exe"; AppUserModelID: "LiteExplorer.App"; Check: IsFirstInstall
+Name: "{autodesktop}\LiteExplorer"; Filename: "{app}\liteexplorer.exe"; AppUserModelID: "LiteExplorer.App"; Tasks: desktopicon; Check: IsFirstInstall
 
 [Registry]
-; All users only (#451): "Open folders in Arke" points folders at Arke's COM class from HKCU, but a
+; All users only (#451): "Open folders in LiteExplorer" points folders at LiteExplorer's COM class from HKCU, but a
 ; program running as administrator doesn't read per-user COM classes, so it got "Class not
-; registered". The class in HKLM lets it reach Arke; RunAs "Interactive User" makes COM start
-; arke.exe as the signed-in user, never as administrator. On its own (the setting off) nothing uses
+; registered". The class in HKLM lets it reach LiteExplorer; RunAs "Interactive User" makes COM start
+; liteexplorer.exe as the signed-in user, never as administrator. On its own (the setting off) nothing uses
 ; it. Uninstalling deletes both keys.
-Root: HKLM; Subkey: "Software\Classes\CLSID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; ValueType: string; ValueName: ""; ValueData: "Arke"; Flags: uninsdeletekey; Check: IsAdminInstallMode
-Root: HKLM; Subkey: "Software\Classes\CLSID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; ValueType: string; ValueName: "AppID"; ValueData: "{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; Check: IsAdminInstallMode
-Root: HKLM; Subkey: "Software\Classes\CLSID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}\LocalServer32"; ValueType: string; ValueName: ""; ValueData: """{app}\arke.exe"""; Check: IsAdminInstallMode
-Root: HKLM; Subkey: "Software\Classes\AppID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; ValueType: string; ValueName: "RunAs"; ValueData: "Interactive User"; Flags: uninsdeletekey; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\CLSID\{{4D9C2E71-8A3F-4B6D-9E12-7C4B5A90F318}"; ValueType: string; ValueName: ""; ValueData: "LiteExplorer"; Flags: uninsdeletekey; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\CLSID\{{4D9C2E71-8A3F-4B6D-9E12-7C4B5A90F318}"; ValueType: string; ValueName: "AppID"; ValueData: "{{4D9C2E71-8A3F-4B6D-9E12-7C4B5A90F318}"; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\CLSID\{{4D9C2E71-8A3F-4B6D-9E12-7C4B5A90F318}\LocalServer32"; ValueType: string; ValueName: ""; ValueData: """{app}\liteexplorer.exe"""; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\AppID\{{4D9C2E71-8A3F-4B6D-9E12-7C4B5A90F318}"; ValueType: string; ValueName: "RunAs"; ValueData: "Interactive User"; Flags: uninsdeletekey; Check: IsAdminInstallMode
 
 [Run]
-; Each Arke started here says so (`--from-setup`, and 0 in `--after-update 0`): it starts itself
+; Each LiteExplorer started here says so (`--from-setup`, and 0 in `--after-update 0`): it starts itself
 ; again through the desktop shell, or the programs it opens stay tied to Setup (#414).
-Filename: "{app}\arke.exe"; Parameters: "--from-setup"; Description: "{cm:LaunchProgram,Arke}"; Flags: nowait postinstall skipifsilent runasoriginaluser
-; After an update Arke reopens the tabs that were open (`--after-update`; 0: the old process is
+Filename: "{app}\liteexplorer.exe"; Parameters: "--from-setup"; Description: "{cm:LaunchProgram,LiteExplorer}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; After an update LiteExplorer reopens the tabs that were open (`--after-update`; 0: the old process is
 ; already gone, there is nothing to wait for).
-Filename: "{app}\arke.exe"; Parameters: "--after-update 0"; Check: LaunchAfterUpdate; Flags: nowait runasoriginaluser
-; Updated while Arke ran in the background with no window open: back in the background.
-Filename: "{app}\arke.exe"; Parameters: "--from-setup --background"; Check: LaunchInBackground; Flags: nowait runasoriginaluser
+Filename: "{app}\liteexplorer.exe"; Parameters: "--after-update 0"; Check: LaunchAfterUpdate; Flags: nowait runasoriginaluser
+; Updated while LiteExplorer ran in the background with no window open: back in the background.
+Filename: "{app}\liteexplorer.exe"; Parameters: "--from-setup --background"; Check: LaunchInBackground; Flags: nowait runasoriginaluser
 
 [Code]
 const
-  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{3593FF9D-559F-4CAF-98F5-21A310C846D4}_is1';
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{A7C93E41-52B8-4D1A-8E6F-9B0C1D2E3F4A}_is1';
   { Setup's exit code when the old version is back although the files went in. }
   ExitPutBack = 100;
 
@@ -506,7 +506,7 @@ var
   Code: Integer;
 begin
   Result := '';
-  Exe := ExpandConstant('{app}\arke.exe');
+  Exe := ExpandConstant('{app}\liteexplorer.exe');
   Kept := Exe + '.kept';
   Updating := RegKeyExists(HKA, UninstallKey);
   if not RegQueryStringValue(HKA, UninstallKey, 'DisplayVersion', KeptVersion) then
@@ -626,13 +626,13 @@ begin
     Params := '--uninstall --quiet';
     if KeepSettings then
       Params := Params + ' --keep-settings';
-    Exec(ExpandConstant('{app}\arke.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code);
+    Exec(ExpandConstant('{app}\liteexplorer.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code);
     { Arke has quit, but Windows may hold its exe a moment longer: wait until it can go. }
     for I := 1 to 30 do
     begin
-      if not FileExists(ExpandConstant('{app}\arke.exe')) then
+      if not FileExists(ExpandConstant('{app}\liteexplorer.exe')) then
         Break;
-      if DeleteFile(ExpandConstant('{app}\arke.exe')) then
+      if DeleteFile(ExpandConstant('{app}\liteexplorer.exe')) then
         Break;
       Sleep(500);
     end;
@@ -640,7 +640,7 @@ begin
   { There was no arke.exe to undo it (#1723): folders would stay with a program that is gone. }
   if CurUninstallStep = usPostUninstall then
   begin
-    Exe := ExpandConstant('{app}\arke.exe');
+    Exe := ExpandConstant('{app}\liteexplorer.exe');
     if not FileExists(Exe) then
       HandFoldersBack;
   end;

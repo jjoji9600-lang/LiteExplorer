@@ -92,6 +92,7 @@ impl Explorer {
         if self.renaming.is_some() {
             return;
         }
+        self.quick_look_override = None;
         let len = self.list_len();
         if len == 0 {
             return;
@@ -506,6 +507,7 @@ impl Explorer {
         if self.renaming.is_some() {
             return;
         }
+        self.quick_look_override = None;
         let len = self.list_len();
         if len == 0 {
             return;

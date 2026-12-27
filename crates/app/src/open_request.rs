@@ -548,6 +548,35 @@ pub(crate) fn bring_forward_to_search(cx: &mut App, services: &Services) {
     handle_search(cx, services, String::new(), Instant::now());
 }
 
+/// 独立全局热键：将当前虚拟桌面最近使用的窗口置顶并弹出 Everything 极速全盘搜索浮层；
+/// 若当前没有可见窗口则先创建一个窗口再展开浮层。
+pub(crate) fn bring_forward_to_everything(cx: &mut App, services: &Services) {
+    if let Some(host) = last_window_here(cx) {
+        let shown = host.update(cx, |workspace, window, cx| {
+            bring_to_front(window, None);
+            workspace.open_everything_overlay(window, cx);
+        });
+        if shown.is_ok() {
+            cx.activate(true);
+            return;
+        }
+    }
+    if let Some(handle) = open_explorer_window(
+        cx,
+        services,
+        None,
+        None,
+        Instant::now(),
+        Some(Instant::now()),
+    ) {
+        let _ = handle.update(cx, |workspace, window, cx| {
+            bring_to_front(window, None);
+            workspace.open_everything_overlay(window, cx);
+        });
+        cx.activate(true);
+    }
+}
+
 /// Starts a whole computer search for `text` in the window used last.
 pub(crate) fn search_computer(cx: &mut App, text: String) {
     if let Some(host) = last_window(cx) {

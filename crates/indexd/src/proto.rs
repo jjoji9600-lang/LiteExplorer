@@ -117,15 +117,15 @@ pub fn agreed(sent: &Request, reply: &Reply) -> Option<Agreed> {
         caps: if version >= 2 { caps & CAPS } else { 0 },
     })
 }
-/// Pipe the installed service listens on.
+/// Pipe the installed service listens on（与上游 Arke 隔离，支持并存安装）。
 #[cfg(windows)]
-pub const PIPE_NAME: &str = r"\\.\pipe\arke-indexd";
-/// Windows service name (SCM).
+pub const PIPE_NAME: &str = r"\\.\pipe\liteexplorer-indexd";
+/// Windows service name (SCM)（与上游 `ArkeIndex` 隔离）。
 #[cfg(windows)]
-pub const SERVICE_NAME: &str = "ArkeIndex";
+pub const SERVICE_NAME: &str = "LiteExplorerIndex";
 /// Socket the installed service listens on (systemd's `RuntimeDirectory`).
 #[cfg(target_os = "linux")]
-pub const SOCKET_PATH: &str = "/run/arke-indexd/socket";
+pub const SOCKET_PATH: &str = "/run/liteexplorer-indexd/socket";
 /// Maximum message length.
 pub const MAX_FRAME: usize = 16 * 1024 * 1024;
 
@@ -749,5 +749,19 @@ mod tests {
             read_frame(&mut huge.as_slice()).unwrap_err().kind(),
             io::ErrorKind::InvalidData
         );
+    }
+
+    #[test]
+    fn service_identity_is_isolated_from_upstream_arke() {
+        #[cfg(windows)]
+        {
+            assert_eq!(SERVICE_NAME, "LiteExplorerIndex");
+            assert_ne!(SERVICE_NAME, "ArkeIndex");
+            assert_eq!(PIPE_NAME, r"\\.\pipe\liteexplorer-indexd");
+        }
+        #[cfg(target_os = "linux")]
+        {
+            assert_eq!(SOCKET_PATH, "/run/liteexplorer-indexd/socket");
+        }
     }
 }

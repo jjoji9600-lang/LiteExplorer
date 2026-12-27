@@ -2983,6 +2983,29 @@ impl Settings {
         self.folders_open_in_arke() && self.win_e_opens_arke
     }
 
+    /// 判断当前是否已完整启用“替代 Windows 文件资源管理器”（文件夹接管与 Win+E 均生效）。
+    pub(crate) fn explorer_replaced_now(&self) -> bool {
+        self.folders_open_in_arke() && self.win_e_opens_arke_now()
+    }
+
+    /// 一键开启替代 Windows 文件资源管理器所需的全部设置（后台常驻、文件夹接管、Win+E、
+    /// 开机自启；非安装版同时开启开始菜单快捷方式）。
+    pub(crate) const fn replace_explorer_preset(&mut self, include_start_menu: bool) {
+        self.open_folders(true);
+        self.win_e_opens_arke = true;
+        self.autostart = true;
+        if include_start_menu {
+            self.start_menu = true;
+            self.start_menu_offered = true;
+        }
+    }
+
+    /// 一键还原为原生 Windows 文件资源管理器（关闭文件夹接管与 Win+E，其余运行偏好保留）。
+    pub(crate) const fn restore_explorer_preset(&mut self) {
+        self.open_folders_in_arke = false;
+        self.win_e_opens_arke = false;
+    }
+
     /// The folder a new window opens on when `start` names one, `last` being the last visited.
     /// `None`: it names none, or there is none yet.
     pub(crate) fn start_path(
@@ -5614,5 +5637,35 @@ mod tests {
             serde_json::json!([1, 2])
         );
         assert_eq!(settings.remote_places[1].other["label"], "A");
+    }
+
+    /// 验证一键替代/还原 Windows 文件资源管理器预设的状态流转。
+    #[test]
+    fn replace_and_restore_explorer_preset() {
+        let mut s = Settings::default();
+        assert!(!s.explorer_replaced_now());
+        assert!(!s.autostart);
+        assert!(!s.start_menu);
+
+        s.replace_explorer_preset(true);
+        assert!(s.explorer_replaced_now());
+        assert!(s.keep_running);
+        assert!(s.open_folders_in_arke);
+        assert!(s.win_e_opens_arke);
+        assert!(s.autostart);
+        assert!(s.start_menu);
+        assert!(s.start_menu_offered);
+
+        s.restore_explorer_preset();
+        assert!(!s.explorer_replaced_now());
+        assert!(!s.open_folders_in_arke);
+        assert!(!s.win_e_opens_arke);
+        assert!(s.keep_running);
+
+        let mut installed = Settings::default();
+        installed.replace_explorer_preset(false);
+        assert!(installed.explorer_replaced_now());
+        assert!(installed.autostart);
+        assert!(!installed.start_menu);
     }
 }

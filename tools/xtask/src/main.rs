@@ -86,6 +86,11 @@ mod headers;
 mod i18n;
 use arke_notes as notes;
 
+/// 主应用二进制目标名（LiteExplorer 已从 `arke` 更名为 `liteexplorer`）。
+const APP_BIN: &str = "liteexplorer";
+/// 发布资产文件名前缀（与 `crates/app/src/update.rs` 及 `installer/arke.iss` 保持一致）。
+const ASSET_PREFIX: &str = "liteexplorer";
+
 fn root() -> PathBuf {
     // tools/xtask -> workspace root
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -940,7 +945,7 @@ const LINUX_FILES: [&str; 4] = [".tar.gz", ".deb", ".rpm", ".pkg.tar.zst"];
 fn linux_names(version: &str, arch: Arch) -> Vec<String> {
     LINUX_FILES
         .iter()
-        .map(|ext| format!("arke-{version}{}{ext}", arch.suffix))
+        .map(|ext| format!("{ASSET_PREFIX}-{version}{}{ext}", arch.suffix))
         .collect()
 }
 
@@ -993,40 +998,44 @@ fn package_linux(version: &str, arch: Arch, program: &Path, dist: &Path) -> Resu
 
 /// Release asset name of the exe for `arch`.
 fn exe_name(version: &str, arch: Arch) -> String {
-    format!("arke-{version}{}.exe", arch.suffix)
+    format!("{ASSET_PREFIX}-{version}{}.exe", arch.suffix)
 }
 
 /// Release asset name of the symbols (PDB) of the exe for `arch`: the function names that turn a
-/// crash log's `arke.exe+0x…` offsets into code (#1356). Public symbols only (`strip =
+/// crash log's `liteexplorer.exe+0x…` offsets into code (#1356). Public symbols only (`strip =
 /// "debuginfo"`): names, no source lines.
 fn pdb_name(version: &str, arch: Arch) -> String {
-    format!("arke-{version}{}.pdb", arch.suffix)
+    format!("{ASSET_PREFIX}-{version}{}.pdb", arch.suffix)
 }
 
 /// Release asset name of the installer for `arch`.
 fn setup_name(version: &str, arch: Arch) -> String {
-    format!("arke-{version}{}-setup.exe", arch.suffix)
+    format!("{ASSET_PREFIX}-{version}{}-setup.exe", arch.suffix)
 }
 
 /// The exes and installers of a stable release by the name without a version that the README's
 /// `https://github.com/<repo>/releases/latest/download/<name>` links use: (name with the version,
-/// name without it), `arke-0.12.0-setup.exe` and `arke-setup.exe`, `arke-0.12.0-arm64.exe` and
-/// `arke-arm64.exe`. GitHub's `latest` link needs one name that stays the same from release to
-/// release. The Linux tarballs too (`arke-linux-x86_64.tar.gz`), for install.sh.
+/// name without it), `liteexplorer-0.12.0-setup.exe` and `liteexplorer-setup.exe`,
+/// `liteexplorer-0.12.0-arm64.exe` and `liteexplorer-arm64.exe`. GitHub's `latest` link needs one
+/// name that stays the same from release to release. The Linux tarballs too
+/// (`liteexplorer-linux-x86_64.tar.gz`), for install.sh.
 fn latest_names(version: &str) -> Vec<(String, String)> {
     let windows = ARCHES.iter().flat_map(|arch| {
         [
             (
                 setup_name(version, *arch),
-                format!("arke{}-setup.exe", arch.suffix),
+                format!("{ASSET_PREFIX}{}-setup.exe", arch.suffix),
             ),
-            (exe_name(version, *arch), format!("arke{}.exe", arch.suffix)),
+            (
+                exe_name(version, *arch),
+                format!("{ASSET_PREFIX}{}.exe", arch.suffix),
+            ),
         ]
     });
     let linux = LINUX_ARCHES.iter().map(|arch| {
         (
             linux_names(version, *arch).swap_remove(0),
-            format!("arke{}.tar.gz", arch.suffix),
+            format!("{ASSET_PREFIX}{}.tar.gz", arch.suffix),
         )
     });
     windows.chain(linux).collect()
@@ -1178,20 +1187,32 @@ fn trusted_comment(asset: &str, version: &str) -> String {
 
 /// Signs `file`, published as `asset`, into `dist/<asset>.minisig`; returns that path.
 fn sign(file: &Path, asset: &str, version: &str, key: &minisign::SecretKey) -> Result<PathBuf> {
+    let keys = arke_keys()?;
+    sign_with_keys(file, asset, version, key, &keys)
+}
+
+/// 使用指定公钥列表校验证书匹配后再签署 `file`，便于单测在未写入仓库公钥时覆盖不匹配路径。
+fn sign_with_keys(
+    file: &Path,
+    asset: &str,
+    version: &str,
+    key: &minisign::SecretKey,
+    keys: &[minisign::PublicKey],
+) -> Result<PathBuf> {
     let data = std::fs::File::open(file).with_context(|| format!("reading {}", file.display()))?;
     let signature = minisign::sign(
         None,
         key,
         data,
         Some(&trusted_comment(asset, version)),
-        Some("arke update signature"),
+        Some("liteexplorer update signature"),
     )
     .map_err(|e| anyhow!("signing {}: {e}", file.display()))?;
-    // A key that isn't the one built into Arke would publish a release no Arke can update to.
-    let keys = arke_keys()?;
-    let checks = keys.iter().any(|key| {
-        std::fs::File::open(file)
-            .is_ok_and(|data| minisign::verify(key, &signature, data, true, false, false).is_ok())
+    // 若私钥与客户端内置公钥不匹配，发布后没有任何 LiteExplorer 能完成更新验证。
+    let checks = keys.iter().any(|public| {
+        std::fs::File::open(file).is_ok_and(|data| {
+            minisign::verify(public, &signature, data, true, false, false).is_ok()
+        })
     });
     ensure!(
         checks,
@@ -1203,19 +1224,25 @@ fn sign(file: &Path, asset: &str, version: &str, key: &minisign::SecretKey) -> R
     Ok(path)
 }
 
-/// Whether `key` signs what Arke's update keys accept: signs a few bytes in memory and checks
-/// them. The release checks every file it signs too ([`sign`]); this answers before a release.
+/// Whether `key` signs what LiteExplorer's update keys accept: signs a few bytes in memory and
+/// checks them.
 fn check_key(key: &minisign::SecretKey) -> Result<()> {
-    const PROBE: &[u8] = b"arke update key check";
+    let keys = arke_keys()?;
+    check_key_against(key, &keys)
+}
+
+/// 校验 `key` 是否与给定的 `keys` 列表中的任一公钥匹配。
+fn check_key_against(key: &minisign::SecretKey, keys: &[minisign::PublicKey]) -> Result<()> {
+    const PROBE: &[u8] = b"liteexplorer update key check";
     let signature = minisign::sign(
         None,
         key,
         std::io::Cursor::new(PROBE),
-        Some("arke key check"),
+        Some("liteexplorer key check"),
         None,
     )
     .map_err(|e| anyhow!("signing: {e}"))?;
-    let checks = arke_keys()?.iter().any(|public| {
+    let checks = keys.iter().any(|public| {
         minisign::verify(
             public,
             &signature,
@@ -1233,39 +1260,192 @@ fn check_key(key: &minisign::SecretKey) -> Result<()> {
     Ok(())
 }
 
-/// `cargo xtask sign-check`: the CI secret against the keys built into Arke.
+/// `cargo xtask sign-check`: the CI secret against the keys built into LiteExplorer.
 fn cmd_sign_check() -> Result<()> {
     check_key(&signing_key()?)?;
-    println!("MINISIGN_SECRET_KEY matches the update key built into Arke");
+    println!("MINISIGN_SECRET_KEY matches the update key built into LiteExplorer");
     Ok(())
 }
 
-/// Where Arke's update public keys are (`KEYS`).
+/// Where LiteExplorer's update public keys are (`KEYS`).
 const UPDATE_KEYS_FILE: &str = "crates/app/src/update_sig.rs";
+const SECRET_KEY_FILE: &str = "liteexplorer-update.key";
+const PUBLIC_KEY_FILE: &str = "liteexplorer-update.pub";
 
-/// The update public keys built into Arke, read from its source.
+/// 精确查找 `const KEYS:` 数组声明区间 `(声明起始字节, 结束分号后字节)`，避免误解析注释或测试字符串。
+fn keys_decl_span(source: &str) -> Result<(usize, usize)> {
+    let start = source
+        .find("const KEYS:")
+        .with_context(|| format!("const KEYS: declaration not found in {UPDATE_KEYS_FILE}"))?;
+    let tail = &source[start..];
+    let eq = tail
+        .find('=')
+        .with_context(|| format!("const KEYS: initializer not found in {UPDATE_KEYS_FILE}"))?;
+    let after_eq = &tail[eq + 1..];
+    let open = after_eq
+        .find('[')
+        .with_context(|| format!("const KEYS: array start not found in {UPDATE_KEYS_FILE}"))?;
+    let after_open = &after_eq[open + 1..];
+    let close = after_open
+        .find("];")
+        .with_context(|| format!("const KEYS: array end not found in {UPDATE_KEYS_FILE}"))?;
+    let end = start + eq + 1 + open + 1 + close + 2;
+    Ok((start, end))
+}
+
+/// 从 `update_sig.rs` 源码中仅解析 `const KEYS:` 数组字面量里的 minisign 公钥。
+fn parse_update_keys(source: &str) -> Result<Vec<minisign::PublicKey>> {
+    let (start, end) = keys_decl_span(source)?;
+    let decl = &source[start..end];
+    let init = decl.split_once('=').map_or(decl, |(_, rhs)| rhs);
+    let mut keys = Vec::new();
+    let mut rest = init;
+    while let Some(open_q) = rest.find('"') {
+        let after = &rest[open_q + 1..];
+        let Some(close_q) = after.find('"') else {
+            bail!("unterminated string literal in const KEYS");
+        };
+        let candidate = &after[..close_q];
+        let pk = minisign::PublicKey::from_base64(candidate)
+            .map_err(|e| anyhow!("invalid minisign public key in {UPDATE_KEYS_FILE}: {e}"))?;
+        keys.push(pk);
+        rest = &after[close_q + 1..];
+    }
+    Ok(keys)
+}
+
+/// 将新公钥写入 `update_sig.rs` 的 `const KEYS:` 数组，保留声明前后全部代码与注释。
+fn apply_public_key_to_source(source: &str, public_key: &str) -> Result<String> {
+    let trimmed = public_key.trim();
+    minisign::PublicKey::from_base64(trimmed)
+        .map_err(|e| anyhow!("invalid minisign public key: {e}"))?;
+    let (start, end) = keys_decl_span(source)?;
+    let replacement = format!("const KEYS: [&str; 1] = [\"{trimmed}\"];");
+    let mut out = String::with_capacity(source.len() + replacement.len());
+    out.push_str(&source[..start]);
+    out.push_str(&replacement);
+    out.push_str(&source[end..]);
+    Ok(out)
+}
+
+/// 规范化可能尚不存在的目录路径：向上寻找已存在的祖先目录 `canonicalize()` 后拼回剩余路径段。
+fn normalize_path(path: &Path) -> Result<PathBuf> {
+    let abs = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir()?.join(path)
+    };
+    let mut missing = Vec::new();
+    let mut cur = abs.as_path();
+    while !cur.exists() {
+        if let Some(name) = cur.file_name() {
+            missing.push(name.to_os_string());
+        }
+        let Some(parent) = cur.parent() else {
+            break;
+        };
+        cur = parent;
+    }
+    let mut resolved = cur.canonicalize().unwrap_or_else(|_| cur.to_path_buf());
+    for part in missing.into_iter().rev() {
+        resolved.push(part);
+    }
+    Ok(resolved)
+}
+
+/// 强制要求签名私钥输出目录位于仓库外部，避免私钥被误提交进 Git 仓库。
+fn ensure_outside_repo(out_dir: &Path, repo_root: &Path) -> Result<PathBuf> {
+    let resolved_out = normalize_path(out_dir)?;
+    let resolved_root = repo_root
+        .canonicalize()
+        .with_context(|| format!("canonicalizing repo root {}", repo_root.display()))?;
+    ensure!(
+        !resolved_out.starts_with(&resolved_root),
+        "refusing to write signing keys inside the repository: {}",
+        resolved_out.display()
+    );
+    Ok(resolved_out)
+}
+
+/// 生成独立的 unencrypted minisign 公私钥对并写入仓库外目录，同时自检读回与配对。
+fn generate_signing_keypair(
+    out_dir: &Path,
+    repo_root: &Path,
+    force: bool,
+) -> Result<(PathBuf, PathBuf, String)> {
+    let target_dir = ensure_outside_repo(out_dir, repo_root)?;
+    let sk_path = target_dir.join(SECRET_KEY_FILE);
+    let pk_path = target_dir.join(PUBLIC_KEY_FILE);
+    if !force && (sk_path.exists() || pk_path.exists()) {
+        bail!(
+            "signing key files already exist in {} (pass --force to overwrite)",
+            target_dir.display()
+        );
+    }
+    std::fs::create_dir_all(&target_dir)
+        .with_context(|| format!("creating {}", target_dir.display()))?;
+    let pair = minisign::KeyPair::generate_unencrypted_keypair()
+        .map_err(|e| anyhow!("generating minisign keypair: {e}"))?;
+    let sk_text = pair
+        .sk
+        .to_box(None)
+        .map_err(|e| anyhow!("encoding secret key: {e}"))?
+        .to_string();
+    let pk_b64 = pair.pk.to_base64();
+    let pk_text = format!("untrusted comment: LiteExplorer update public key\n{pk_b64}\n");
+    // 自检：确认生成的私钥文本能被 `secret_key_from` 正确读回并与公钥匹配。
+    let parsed_sk = secret_key_from(&sk_text)?;
+    check_key_against(&parsed_sk, &[pair.pk])?;
+    std::fs::write(&sk_path, sk_text).with_context(|| format!("writing {}", sk_path.display()))?;
+    std::fs::write(&pk_path, pk_text).with_context(|| format!("writing {}", pk_path.display()))?;
+    Ok((sk_path, pk_path, pk_b64))
+}
+
+/// `cargo xtask keygen --out <DIR> [--apply] [--force]`：绝不将私钥内容打印到终端。
+fn cmd_keygen(args: &[String]) -> Result<()> {
+    let out = value_of(args, "--out")
+        .context("usage: cargo xtask keygen --out <dir outside repo> [--apply] [--force]")?;
+    let apply = args.iter().any(|a| a == "--apply");
+    let force = args.iter().any(|a| a == "--force");
+    let (sk_path, pk_path, pk_b64) = generate_signing_keypair(Path::new(&out), &root(), force)?;
+    if apply {
+        let key_file = root().join(UPDATE_KEYS_FILE);
+        let source = std::fs::read_to_string(&key_file)
+            .with_context(|| format!("reading {}", key_file.display()))?;
+        let updated = apply_public_key_to_source(&source, &pk_b64)?;
+        std::fs::write(&key_file, updated)
+            .with_context(|| format!("writing {}", key_file.display()))?;
+        println!("updated {UPDATE_KEYS_FILE} with the new public key");
+    }
+    println!("public key: {pk_b64}");
+    println!("secret key file (KEEP OUTSIDE REPO): {}", sk_path.display());
+    println!("public key file: {}", pk_path.display());
+    println!(
+        "store the contents of {} in GitHub Actions secret MINISIGN_SECRET_KEY, then run `cargo xtask sign-check`",
+        sk_path.display()
+    );
+    Ok(())
+}
+
+/// The update public keys built into LiteExplorer, read from its source.
 fn arke_keys() -> Result<Vec<minisign::PublicKey>> {
     let source = std::fs::read_to_string(root().join(UPDATE_KEYS_FILE))
         .with_context(|| format!("reading {UPDATE_KEYS_FILE}"))?;
-    let keys: Vec<minisign::PublicKey> = source
-        .split('"')
-        .filter(|part| part.starts_with("RW"))
-        .filter_map(|part| minisign::PublicKey::from_base64(part).ok())
-        .collect();
+    let keys = parse_update_keys(&source)?;
     ensure!(
         !keys.is_empty(),
-        "no update keys found in {UPDATE_KEYS_FILE}"
+        "no update keys configured in {UPDATE_KEYS_FILE} (run `cargo xtask keygen --out <dir outside repo> --apply`)"
     );
     Ok(keys)
 }
 
 /// Release asset name of the notes in `lang`: the English release notes, or the changelog in
-/// another language (Arke shows the new version's part of it before updating).
+/// another language (LiteExplorer shows the new version's part of it before updating).
 fn notes_asset(version: &str, lang: &str) -> String {
     if lang == "en" {
-        format!("arke-{version}-notes.md")
+        format!("{ASSET_PREFIX}-{version}-notes.md")
     } else {
-        format!("arke-{version}-changelog.{lang}.md")
+        format!("{ASSET_PREFIX}-{version}-changelog.{lang}.md")
     }
 }
 
@@ -1296,7 +1476,7 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
     cmd_licenses()?;
     let commit = git(&["rev-parse", "--short=8", "HEAD"]).unwrap_or_default();
     let repo = releases_repo();
-    println!("building Arke {version} ({channel})...");
+    println!("building LiteExplorer {version} ({channel})...");
     let linux = cfg!(target_os = "linux");
     let arches = if linux {
         vec![linux_arch(args)?]
@@ -1318,7 +1498,7 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
         "-p",
         "arke-app",
         "--bin",
-        "arke",
+        APP_BIN,
     ]);
     // Linux plays Quick Look's videos in a program of its own, which links GStreamer and goes
     // next to `arke` (crates/video-host).
@@ -1343,13 +1523,16 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
     let mut packaged = Vec::new();
     for arch in arches {
         if linux {
-            let program = target_dir.join(arch.target).join(profile).join("arke");
+            let program = target_dir.join(arch.target).join(profile).join(APP_BIN);
             packaged.extend(package_linux(&version, arch, &program, &dist)?);
             continue;
         }
         let file_name = exe_name(&version, arch);
         let exe = dist.join(&file_name);
-        let built = target_dir.join(arch.target).join(profile).join("arke.exe");
+        let built = target_dir
+            .join(arch.target)
+            .join(profile)
+            .join(format!("{APP_BIN}.exe"));
         std::fs::copy(&built, &exe)
             .with_context(|| format!("copying {} to {}", built.display(), exe.display()))?;
         let (hash, len) = write_sha256(&exe)?;
@@ -1381,7 +1564,7 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
             None => println!("(Inno Setup not found: no installer)"),
         }
     }
-    let notes_path = dist.join(format!("arke-{version}.md"));
+    let notes_path = dist.join(format!("{ASSET_PREFIX}-{version}.md"));
     std::fs::write(&notes_path, release_notes(channel, &version))
         .with_context(|| format!("writing {}", notes_path.display()))?;
     std::fs::copy(root().join(LICENSES), dist.join(LICENSES))
@@ -1533,7 +1716,9 @@ fn cmd_publish(args: &[String]) -> Result<()> {
         cmd_build(args)?
     };
     // The notes written with the build, so a prebuilt dist/ publishes what it was built with.
-    let notes_path = root().join("dist").join(format!("arke-{version}.md"));
+    let notes_path = root()
+        .join("dist")
+        .join(format!("{ASSET_PREFIX}-{version}.md"));
     let notes = std::fs::read_to_string(&notes_path).unwrap_or_else(|_| {
         let notes = release_notes(&channel, &version);
         let _ = std::fs::write(&notes_path, &notes);
@@ -1631,7 +1816,7 @@ fn cmd_publish(args: &[String]) -> Result<()> {
             "releases",
             Some(&serde_json::json!({
                 "tag_name": tag,
-                "name": format!("Arke {version}"),
+                "name": format!("LiteExplorer {version}"),
                 "body": release_page(&repo, &version, &packaged, &notes),
                 "prerelease": channel != "stable",
                 "draft": true,
@@ -1706,9 +1891,10 @@ fn main() -> ExitCode {
         Some("build") => cmd_build(rest).map(|_| ()),
         Some("publish") => cmd_publish(rest),
         Some("sign-check") => cmd_sign_check(),
+        Some("keygen") => cmd_keygen(rest),
         Some("gpui-patches") => gpui_patches::run(&root(), rest),
         _ => Err(anyhow!(
-            "usage: cargo xtask <change|status|version|release-version|i18n|licenses|headers|build|publish|sign-check|gpui-patches> ..."
+            "usage: cargo xtask <change|status|version|release-version|i18n|licenses|headers|build|publish|sign-check|keygen|gpui-patches> ..."
         )),
     };
     match result {
@@ -1746,7 +1932,13 @@ mod tests {
         let args = |a: &[&str]| a.iter().map(ToString::to_string).collect::<Vec<_>>();
         let all = arches(&args(&["nightly"])).unwrap();
         let names: Vec<String> = all.iter().map(|a| exe_name("0.3.0-rc.1", *a)).collect();
-        assert_eq!(names, ["arke-0.3.0-rc.1.exe", "arke-0.3.0-rc.1-arm64.exe"]);
+        assert_eq!(
+            names,
+            [
+                "liteexplorer-0.3.0-rc.1.exe",
+                "liteexplorer-0.3.0-rc.1-arm64.exe"
+            ]
+        );
         let arm = arches(&args(&["stable", "--arch", "arm64"])).unwrap();
         let targets: Vec<&str> = arm.iter().map(|a| a.target).collect();
         assert_eq!(targets, ["aarch64-pc-windows-msvc"]);
@@ -1761,25 +1953,28 @@ mod tests {
             latest_names("0.12.0"),
             [
                 (
-                    "arke-0.12.0-setup.exe".to_owned(),
-                    "arke-setup.exe".to_owned()
-                ),
-                ("arke-0.12.0.exe".to_owned(), "arke.exe".to_owned()),
-                (
-                    "arke-0.12.0-arm64-setup.exe".to_owned(),
-                    "arke-arm64-setup.exe".to_owned()
+                    "liteexplorer-0.12.0-setup.exe".to_owned(),
+                    "liteexplorer-setup.exe".to_owned()
                 ),
                 (
-                    "arke-0.12.0-arm64.exe".to_owned(),
-                    "arke-arm64.exe".to_owned()
+                    "liteexplorer-0.12.0.exe".to_owned(),
+                    "liteexplorer.exe".to_owned()
                 ),
                 (
-                    "arke-0.12.0-linux-x86_64.tar.gz".to_owned(),
-                    "arke-linux-x86_64.tar.gz".to_owned()
+                    "liteexplorer-0.12.0-arm64-setup.exe".to_owned(),
+                    "liteexplorer-arm64-setup.exe".to_owned()
                 ),
                 (
-                    "arke-0.12.0-linux-aarch64.tar.gz".to_owned(),
-                    "arke-linux-aarch64.tar.gz".to_owned()
+                    "liteexplorer-0.12.0-arm64.exe".to_owned(),
+                    "liteexplorer-arm64.exe".to_owned()
+                ),
+                (
+                    "liteexplorer-0.12.0-linux-x86_64.tar.gz".to_owned(),
+                    "liteexplorer-linux-x86_64.tar.gz".to_owned()
+                ),
+                (
+                    "liteexplorer-0.12.0-linux-aarch64.tar.gz".to_owned(),
+                    "liteexplorer-linux-aarch64.tar.gz".to_owned()
                 ),
             ]
         );
@@ -1794,10 +1989,10 @@ mod tests {
         assert_eq!(
             linux_names("0.13.0-rc.1", arm),
             [
-                "arke-0.13.0-rc.1-linux-aarch64.tar.gz",
-                "arke-0.13.0-rc.1-linux-aarch64.deb",
-                "arke-0.13.0-rc.1-linux-aarch64.rpm",
-                "arke-0.13.0-rc.1-linux-aarch64.pkg.tar.zst",
+                "liteexplorer-0.13.0-rc.1-linux-aarch64.tar.gz",
+                "liteexplorer-0.13.0-rc.1-linux-aarch64.deb",
+                "liteexplorer-0.13.0-rc.1-linux-aarch64.rpm",
+                "liteexplorer-0.13.0-rc.1-linux-aarch64.pkg.tar.zst",
             ]
         );
         assert!(linux_arch(&args(&["stable", "--arch", "x64"])).is_err());
@@ -1828,10 +2023,10 @@ mod tests {
         assert_eq!(
             names,
             [
-                "arke-0.13.0-linux-x86_64.tar.gz",
-                "arke-0.13.0-linux-x86_64.deb",
-                "arke-0.13.0-linux-x86_64.rpm",
-                "arke-0.13.0-linux-x86_64.pkg.tar.zst",
+                "liteexplorer-0.13.0-linux-x86_64.tar.gz",
+                "liteexplorer-0.13.0-linux-x86_64.deb",
+                "liteexplorer-0.13.0-linux-x86_64.rpm",
+                "liteexplorer-0.13.0-linux-x86_64.pkg.tar.zst",
                 "install.sh",
             ]
         );
@@ -1910,34 +2105,34 @@ mod tests {
 
     #[test]
     fn the_release_page_opens_on_a_download_table() {
-        let table = download_table("Koimsurai/Arke", "0.12.0", false);
+        let table = download_table("example/LiteExplorer", "0.12.0", false);
         let lines: Vec<&str> = table.lines().collect();
         assert_eq!(lines.len(), 4);
         assert_eq!(lines[0], "| | x64 | ARM64 |");
-        let base = "https://github.com/Koimsurai/Arke/releases/download/v0.12.0";
+        let base = "https://github.com/example/LiteExplorer/releases/download/v0.12.0";
         assert_eq!(
             lines[2],
             format!(
-                "| **Installer** | [arke-0.12.0-setup.exe]({base}/arke-0.12.0-setup.exe) | \
-                 [arke-0.12.0-arm64-setup.exe]({base}/arke-0.12.0-arm64-setup.exe) |"
+                "| **Installer** | [liteexplorer-0.12.0-setup.exe]({base}/liteexplorer-0.12.0-setup.exe) | \
+                 [liteexplorer-0.12.0-arm64-setup.exe]({base}/liteexplorer-0.12.0-arm64-setup.exe) |"
             )
         );
-        assert!(lines[3].starts_with("| **Portable** | [arke-0.12.0.exe]("));
-        assert!(lines[3].contains("[arke-0.12.0-arm64.exe]("));
+        assert!(lines[3].starts_with("| **Portable** | [liteexplorer-0.12.0.exe]("));
+        assert!(lines[3].contains("[liteexplorer-0.12.0-arm64.exe]("));
         // A release with Linux files has a row for them.
-        let table = download_table("Koimsurai/Arke", "0.12.0", true);
+        let table = download_table("example/LiteExplorer", "0.12.0", true);
         let linux = table.lines().nth(4).unwrap();
         assert_eq!(
             linux,
             format!(
-                "| **Linux** | [tar.gz]({base}/arke-0.12.0-linux-x86_64.tar.gz) · \
-                 [.deb]({base}/arke-0.12.0-linux-x86_64.deb) · \
-                 [.rpm]({base}/arke-0.12.0-linux-x86_64.rpm) · \
-                 [Arch]({base}/arke-0.12.0-linux-x86_64.pkg.tar.zst) | \
-                 [tar.gz]({base}/arke-0.12.0-linux-aarch64.tar.gz) · \
-                 [.deb]({base}/arke-0.12.0-linux-aarch64.deb) · \
-                 [.rpm]({base}/arke-0.12.0-linux-aarch64.rpm) · \
-                 [Arch]({base}/arke-0.12.0-linux-aarch64.pkg.tar.zst) |"
+                "| **Linux** | [tar.gz]({base}/liteexplorer-0.12.0-linux-x86_64.tar.gz) · \
+                 [.deb]({base}/liteexplorer-0.12.0-linux-x86_64.deb) · \
+                 [.rpm]({base}/liteexplorer-0.12.0-linux-x86_64.rpm) · \
+                 [Arch]({base}/liteexplorer-0.12.0-linux-x86_64.pkg.tar.zst) | \
+                 [tar.gz]({base}/liteexplorer-0.12.0-linux-aarch64.tar.gz) · \
+                 [.deb]({base}/liteexplorer-0.12.0-linux-aarch64.deb) · \
+                 [.rpm]({base}/liteexplorer-0.12.0-linux-aarch64.rpm) · \
+                 [Arch]({base}/liteexplorer-0.12.0-linux-aarch64.pkg.tar.zst) |"
             )
         );
     }
@@ -2290,20 +2485,50 @@ mod tests {
 
     #[test]
     fn finds_the_update_key_built_into_arke() {
-        assert_eq!(arke_keys().unwrap().len(), 1);
+        let pair = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
+        let pk_b64 = pair.pk.to_base64();
+        let sample = format!("const KEYS: [&str; 1] = [\"{pk_b64}\"];");
+        assert_eq!(parse_update_keys(&sample).unwrap().len(), 1);
+        // 仓库已移除上游公钥并配置了独立 LiteExplorer 公钥。
+        let repo_source = std::fs::read_to_string(root().join(UPDATE_KEYS_FILE)).unwrap();
+        let upstream = concat!(
+            "RWTaWSr3",
+            "SFSSunIocrKdQcaM3w3q2qEHs+gw6rfwWnfmm41uuixOzGNm"
+        );
+        assert!(!repo_source.contains(upstream));
+        assert!(!arke_keys().unwrap().is_empty());
     }
 
-    /// A key Arke doesn't know stops the release before anything is uploaded.
+    /// 未配置公钥或使用不匹配私钥时均阻止发布且不写入 .minisig。
     #[test]
     fn signing_with_another_key_stops_the_release() {
         let pair = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
+        let other = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
         let file = std::env::temp_dir().join(format!("xtask-sign-{}.txt", std::process::id()));
         std::fs::write(&file, "notes").unwrap();
-        let signed = sign(&file, "arke-0.0.1-notes.md", "0.0.1", &pair.sk);
+        let mismatched = sign(&file, "liteexplorer-0.0.1-notes.md", "0.0.1", &pair.sk)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            mismatched.contains("doesn't match")
+                || mismatched.contains("no update keys configured"),
+            "{mismatched}"
+        );
+        let signed = sign_with_keys(
+            &file,
+            "liteexplorer-0.0.1-notes.md",
+            "0.0.1",
+            &pair.sk,
+            &[other.pk],
+        );
         let _ = std::fs::remove_file(&file);
         let err = signed.unwrap_err().to_string();
         assert!(err.contains("doesn't match"), "{err}");
-        assert!(!root().join("dist/arke-0.0.1-notes.md.minisig").exists());
+        assert!(
+            !root()
+                .join("dist/liteexplorer-0.0.1-notes.md.minisig")
+                .exists()
+        );
     }
 
     /// An unencrypted key saved as text and read back (the repository secret) signs what its
@@ -2330,24 +2555,106 @@ mod tests {
         }
     }
 
-    /// The check before a release tells a key Arke doesn't know from one it does.
+    /// The check before a release tells a key LiteExplorer doesn't know from one it does.
     #[test]
     fn key_check_needs_the_key_arke_has() {
         let pair = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
-        let err = check_key(&pair.sk).unwrap_err().to_string();
+        let other = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
+        assert!(check_key_against(&pair.sk, &[pair.pk]).is_ok());
+        let err = check_key_against(&pair.sk, &[other.pk])
+            .unwrap_err()
+            .to_string();
         assert!(err.contains("doesn't match"), "{err}");
+        let err = check_key(&pair.sk).unwrap_err().to_string();
+        assert!(
+            err.contains("doesn't match") || err.contains("no update keys configured"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn keygen_generates_valid_pair_outside_repo_and_rejects_inside_repo() {
+        // 使用临时模拟仓库根目录，避免依赖测试环境的 TEMP 是否恰好位于当前仓库内部。
+        let tmp = tempfile::tempdir().unwrap();
+        let fake_repo = tmp.path().join("repo");
+        std::fs::create_dir_all(&fake_repo).unwrap();
+        let inside = fake_repo.join("target").join("forbidden-keys-dir");
+        let err = generate_signing_keypair(&inside, &fake_repo, false)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("inside the repository"), "{err}");
+
+        let out_dir = tmp.path().join("keys");
+        let (sk_path, pk_path, pk_b64) =
+            generate_signing_keypair(&out_dir, &fake_repo, false).unwrap();
+        assert!(sk_path.is_file());
+        assert!(pk_path.is_file());
+        let sk = secret_key_from(&std::fs::read_to_string(&sk_path).unwrap()).unwrap();
+        let pk = minisign::PublicKey::from_base64(&pk_b64).unwrap();
+        assert!(check_key_against(&sk, &[pk]).is_ok());
+        let overwrite_err = generate_signing_keypair(&out_dir, &fake_repo, false)
+            .unwrap_err()
+            .to_string();
+        assert!(overwrite_err.contains("already exist"), "{overwrite_err}");
+    }
+
+    #[test]
+    fn apply_public_key_replaces_empty_and_existing_key_arrays() {
+        let pair1 = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
+        let pair2 = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
+        let pk1 = pair1.pk.to_base64();
+        let pk2 = pair2.pk.to_base64();
+
+        let empty_src = "// header\nconst KEYS: [&str; 0] = [];\n// footer\n";
+        let updated1 = apply_public_key_to_source(empty_src, &pk1).unwrap();
+        assert!(updated1.contains("// header\n"));
+        assert!(updated1.contains("// footer\n"));
+        assert_eq!(parse_update_keys(&updated1).unwrap(), vec![pair1.pk]);
+
+        let updated2 = apply_public_key_to_source(&updated1, &pk2).unwrap();
+        assert_eq!(parse_update_keys(&updated2).unwrap(), vec![pair2.pk]);
     }
 
     #[test]
     fn notes_have_an_asset_per_language() {
-        assert_eq!(notes_asset("0.9.0", "en"), "arke-0.9.0-notes.md");
+        assert_eq!(notes_asset("0.9.0", "en"), "liteexplorer-0.9.0-notes.md");
         assert_eq!(
             notes_asset("0.9.0", "zh-TW"),
-            "arke-0.9.0-changelog.zh-TW.md"
+            "liteexplorer-0.9.0-changelog.zh-TW.md"
         );
         assert_eq!(
-            trusted_comment("arke-0.9.0.exe", "0.9.0"),
-            "file:arke-0.9.0.exe version:0.9.0"
+            trusted_comment("liteexplorer-0.9.0.exe", "0.9.0"),
+            "file:liteexplorer-0.9.0.exe version:0.9.0"
         );
+    }
+
+    #[test]
+    fn setup_name_matches_inno_output_base_filename() {
+        let iss = std::fs::read_to_string(root().join("installer/arke.iss")).unwrap();
+        assert!(
+            iss.contains("OutputBaseFilename=liteexplorer-{#AppVersion}{#ArchSuffix}-setup"),
+            "installer/arke.iss OutputBaseFilename must stay aligned with xtask::setup_name"
+        );
+        assert_eq!(
+            setup_name("0.15.0", ARCHES[0]),
+            "liteexplorer-0.15.0-setup.exe"
+        );
+        assert_eq!(
+            setup_name("0.15.0", ARCHES[1]),
+            "liteexplorer-0.15.0-arm64-setup.exe"
+        );
+    }
+
+    #[test]
+    fn release_toml_does_not_point_to_upstream_arke() {
+        assert!(
+            !releases_repo().eq_ignore_ascii_case("Koimsurai/Arke"),
+            "release.toml must not point updates to upstream Arke"
+        );
+    }
+
+    #[test]
+    fn workspace_app_bin_is_liteexplorer() {
+        assert_eq!(APP_BIN, "liteexplorer");
     }
 }

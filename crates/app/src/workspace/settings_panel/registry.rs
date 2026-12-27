@@ -1437,6 +1437,15 @@ pub(super) static ROWS: &[Row] = &[
     )
     .when(|_| crate::paths::is_portable()),
     Row::new(
+        (P::Integration, G::WindowsShell, 5),
+        "replace-explorer",
+        "settings.replace_explorer",
+        startup::replace_explorer,
+    )
+    .words(&["explorer", "default", "replace", "restore", "win+e"])
+    .windows()
+    .when(|_| cfg!(windows)),
+    Row::new(
         (P::Integration, G::WindowsShell, 10),
         "takeover",
         "settings.takeover",

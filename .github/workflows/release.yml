@@ -100,7 +100,8 @@ jobs:
         shell: bash
         run: |
           budget=$(grep -E '^[0-9]+$' .github/perf/exe-size-budget | head -n 1)
-          for exe in dist/arke-*.exe; do
+          shopt -s nullglob
+          for exe in dist/liteexplorer-*.exe; do
             case "$exe" in *-setup.exe) continue ;; esac
             size=$(stat -c %s "$exe")
             echo "$exe: $size bytes, budget $budget"
@@ -184,7 +185,7 @@ jobs:
         env:
           ARCH: ${{ matrix.arch }}
         run: |
-          need=$(objdump -T "target/dist/$ARCH-unknown-linux-gnu/release/arke" |
+          need=$(objdump -T "target/dist/$ARCH-unknown-linux-gnu/release/liteexplorer" |
             grep -o 'GLIBC_[0-9][0-9.]*' | sort -uV | tail -n 1)
           echo "the program needs $need"
           if [ "$(printf '%s\nGLIBC_2.34\n' "$need" | sort -V | tail -n 1)" != GLIBC_2.34 ]; then

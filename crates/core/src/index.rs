@@ -424,7 +424,7 @@ impl IndexHit {
     }
 
     /// A hit for an item found outside the index (see [`crate::rank::frecent_hits`]).
-    pub(crate) const fn new(
+    pub const fn new(
         path: PathBuf,
         is_dir: bool,
         size: u64,

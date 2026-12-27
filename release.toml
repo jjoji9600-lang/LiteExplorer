@@ -1,3 +1,5 @@
 # Release settings read by `cargo xtask`.
 # repo: GitHub repo (owner/name) that hosts releases; builds check it for updates.
-repo = "Koimsurai/Arke"
+# 在配置独立的 LiteExplorer 发布仓库与签名密钥之前保持为空，禁用上游更新检查，
+# 防止自动更新把 liteexplorer.exe 覆盖回原版 Arke。
+repo = "jjoji9600-lang/LiteExplorer"

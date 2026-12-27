@@ -27,3 +27,12 @@ license (see THIRD_PARTY_NOTICES.md).
 
 Section 5 of the license also requires a modified version to carry prominent notices saying that you
 changed it, with a relevant date.
+
+---
+
+Modifications by LiteExplorer (AGPL-3.0 section 5 & section 7(c)):
+
+This version, LiteExplorer, is a modified version based on Arke, updated on 2026-12-26.
+Major changes include LiteExplorer branding, isolated application/COM identities,
+upstream update safety isolation, and an integrated native Everything-style instant search overlay.
+LiteExplorer is not an official release and is not made or supported by Koimsurai.

@@ -1260,6 +1260,8 @@ pub(crate) struct Explorer {
     pub(crate) view_cue: crate::motion::Cue,
     /// Space-bar Quick Look, open or fading out (`preview.rs` keeps it).
     pub(crate) quick_look: preview::QuickLook,
+    /// 从 Everything 搜索浮层直接打开快速预览时的临时目标（关闭/移动光标/导航后清空）。
+    pub(crate) quick_look_override: Option<(PathBuf, Entry)>,
     /// The external preview program's preview, as Arke believes it to be (`preview.rs` keeps it).
     pub(crate) external_look: preview::ExternalLook,
     /// Tests: how many times the pane rendered (a playing video's frames must not add to it).
@@ -1704,6 +1706,7 @@ impl Explorer {
             preview_cue: crate::motion::Cue::default(),
             view_cue: crate::motion::Cue::default(),
             quick_look: preview::QuickLook::default(),
+            quick_look_override: None,
             external_look: preview::ExternalLook::default(),
             #[cfg(test)]
             renders: 0,

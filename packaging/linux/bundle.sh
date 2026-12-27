@@ -39,7 +39,7 @@ root=$(cd "$here/../.." && pwd)
 mkdir -p "$dist"
 dist=$(cd "$dist" && pwd)
 app_id=io.github.koimsurai.Arke
-name="arke-$version-linux-$arch"
+name="liteexplorer-$version-linux-$arch"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT INT TERM

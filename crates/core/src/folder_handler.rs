@@ -58,7 +58,8 @@ const WIN_E_CLSID: &str = "{52205fd8-5dfb-447d-801a-d0b52f2e83e1}";
 /// The shell then calls the running Arke over COM, or COM starts `arke.exe -Embedding`, instead of
 /// the caller starting `arke.exe "%1"` itself, which some programs can't (they block every
 /// program they would start).
-pub const ARKE_CLSID: &str = "{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}";
+/// LiteExplorer 独立的文件夹打开 COM CLSID（与上游 Arke 隔离，避免共存时注册表互覆）。
+pub const ARKE_CLSID: &str = "{4D9C2E71-8A3F-4B6D-9E12-7C4B5A90F318}";
 /// The verb of File Explorer's "Open in new window" (#1528). The shell tells Arke's COM class
 /// which verb it was made for by this name.
 pub const NEW_WINDOW_VERB: &str = "opennewwindow";
@@ -262,10 +263,8 @@ impl Pattern {
     }
 }
 
-/// Whether an exe is Arke by its file name: `arke.exe`, or a release download as it comes
-/// (`arke-0.1.1.exe`, `arke-0.1.1-arm64.exe`, which is also what winget installs). Only matching
-/// `arke.exe` made turning the setting off leave a release exe's values behind as "another
-/// program's", and made each update save the previous Arke's command as the value to put back.
+/// 判断可执行文件名是否属于 LiteExplorer 或遗留的 Arke（含发布包版本号后缀），
+/// 排除独立索引服务进程 `*-indexd.exe`。
 #[must_use]
 pub fn is_arke_exe(name: &str) -> bool {
     let path = Path::new(name);
@@ -275,7 +274,10 @@ pub fn is_arke_exe(name: &str) -> bool {
     let stem = path
         .file_stem()
         .map_or_default(|s| s.to_string_lossy().to_ascii_lowercase());
-    exe && (stem == "arke" || (stem.starts_with("arke-") && stem != "arke-indexd"))
+    let is_lite = stem == "liteexplorer"
+        || (stem.starts_with("liteexplorer-") && stem != "liteexplorer-indexd");
+    let is_legacy_arke = stem == "arke" || (stem.starts_with("arke-") && stem != "arke-indexd");
+    exe && (is_lite || is_legacy_arke)
 }
 
 /// The exe path inside `"<exe>"<suffix>`.
@@ -1289,7 +1291,7 @@ mod tests {
     const WIN_E_CMD: &str = r"Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command";
     const STOCK_DELEGATE: &str = "{11dbb47c-a525-400b-9e80-a54615a090c0}";
     const COM_SERVER: &str =
-        r"Software\Classes\CLSID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}\LocalServer32";
+        r"Software\Classes\CLSID\{4D9C2E71-8A3F-4B6D-9E12-7C4B5A90F318}\LocalServer32";
 
     fn exe() -> &'static Path {
         Path::new(EXE)
@@ -1671,6 +1673,51 @@ mod tests {
         ] {
             assert!(!is_arke_exe(name), "{name}");
         }
+    }
+
+    #[test]
+    fn liteexplorer_file_names_count_as_own_exe() {
+        for name in [
+            "liteexplorer.exe",
+            "LiteExplorer.exe",
+            "liteexplorer-0.15.0.exe",
+            "liteexplorer-0.15.0-arm64.exe",
+        ] {
+            assert!(is_arke_exe(name), "{name}");
+        }
+        for name in [
+            "liteexplorer-indexd.exe",
+            "liteexplorer-helper.txt",
+            "liteexplorer2.exe",
+        ] {
+            assert!(!is_arke_exe(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn liteexplorer_release_exe_is_undone_completely() {
+        for path in [
+            r"C:\Users\me\Downloads\liteexplorer.exe",
+            r"C:\Users\me\Downloads\liteexplorer-0.15.0.exe",
+        ] {
+            let reg = MemoryRegistry::default();
+            let backup = MemoryBackup::default();
+            apply(&reg, &backup, Path::new(path)).unwrap();
+            let done = restore(&reg, &backup).unwrap();
+            assert_eq!(
+                done.left_alone, 0,
+                "{path}: nothing mistaken for another program's"
+            );
+            assert!(reg.snapshot().is_empty(), "{path}: {:?}", reg.snapshot());
+        }
+    }
+
+    #[test]
+    fn clsid_is_distinct_from_upstream_arke() {
+        assert!(
+            !ARKE_CLSID.eq_ignore_ascii_case("{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"),
+            "LiteExplorer COM CLSID must differ from upstream Arke"
+        );
     }
 
     #[test]

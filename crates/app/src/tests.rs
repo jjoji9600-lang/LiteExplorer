@@ -54,6 +54,7 @@ mod drive_check;
 mod drive_icons;
 mod edit_layout;
 mod elevate;
+mod eval_fix_render;
 mod expanded_more_options;
 mod external_programs;
 mod extract_queue;

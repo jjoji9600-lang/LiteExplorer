@@ -945,3 +945,304 @@ fn everything_syntax_filters_index_hits() {
         ]
     );
 }
+
+/// AUD-09 回归夹具：`C:\data` 下 `data_count` 个短名 `app_*.txt`（按名称排名更高、路径不满足
+/// `path:keep`），`C:\keep` 下两个长名目标，以及一个供无关目录改名用的 `C:\misc\old`。
+fn path_window_fixture(data_count: usize) -> Arc<Index> {
+    let fs = FakeFs::new();
+    let data: Vec<Entry> = (0..data_count)
+        .map(|i| file(&format!("app_{i:04}.txt")))
+        .collect();
+    fs.insert_dir(r"C:\data", data);
+    fs.insert_dir(
+        r"C:\keep",
+        vec![
+            file("zzzzzzzzzzzzzzzz_keep_app_1.txt"),
+            file("zzzzzzzzzzzzzzzz_keep_app_2.txt"),
+        ],
+    );
+    fs.insert_dir(r"C:\misc", vec![dir("old"), dir("other")]);
+    fs.insert_dir(r"C:\misc\old", vec![file("note.txt")]);
+    let mut index = Index::build(
+        fs.as_ref(),
+        &[PathBuf::from(r"C:\")],
+        2,
+        &AtomicBool::new(false),
+        &BuildProgress::default(),
+        &|| {},
+        false,
+    );
+    index.index_children();
+    Arc::new(index)
+}
+
+fn seen_for_move(is_dir: bool) -> Seen {
+    Seen {
+        is_dir,
+        hidden: false,
+        cloud: false,
+        attrs: 0,
+        size: u64::from(!is_dir),
+        modified: 1_700_000_000,
+    }
+}
+
+fn keep_app_paths() -> [String; 2] {
+    [
+        r"C:\keep\zzzzzzzzzzzzzzzz_keep_app_1.txt".to_owned(),
+        r"C:\keep\zzzzzzzzzzzzzzzz_keep_app_2.txt".to_owned(),
+    ]
+}
+
+/// AUD-09 无移动快路径与阈值回归：没有 move 的 delta（空 delta 或只 put 过条目）仍走 scan 内联
+/// 路径过滤，count 精确、limit 生效；命中超过 `limit * 20` 也只返回 limit 条，排序与无 delta
+/// 时一致，不需要也不依赖候选窗口放大。
+#[test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn path_filters_without_moves_keep_fast_path_limit_and_count() {
+    let index = path_window_fixture(150);
+    let with_delta = |delta: Option<&Delta>, text: &str, limit: usize, collect: bool| {
+        let query = q(text);
+        index.search_with(
+            &Search {
+                query: &query,
+                limit,
+                show_hidden: false,
+                threads: 2,
+                within: None,
+                collect_matched: collect,
+                cancel: None,
+            },
+            delta,
+        )
+    };
+    // 对照组：无 delta 时 150 个 data 项占据名称排名前 5。
+    let top = with_delta(None, "app", 5, false);
+    assert_eq!(top.hits.len(), 5);
+    assert!(top.hits.iter().all(|h| h.path.starts_with(r"C:\data\")));
+    assert_eq!(top.count, Some(152), "无移动时 count 统计全部命中");
+
+    // 空 delta（has_moves 为假）不得改变无移动快路径的结果与计数。
+    let empty = Delta::new(Arc::clone(&index));
+    assert!(!empty.has_moves());
+    let same = with_delta(Some(&empty), "app", 5, false);
+    assert_eq!(
+        paths(&same.hits),
+        paths(&top.hits),
+        "无 move 的排序/limit 不变"
+    );
+    assert_eq!(same.count, top.count);
+
+    let many = with_delta(Some(&empty), "path:data app", 5, false);
+    assert_eq!(many.hits.len(), 5, "命中远超窗口也只返回 limit 条");
+    assert!(many.hits.iter().all(|h| h.path.starts_with(r"C:\data\")));
+    assert_eq!(many.count, Some(150), "路径过滤内联穷尽，count 精确");
+
+    let excluded = with_delta(Some(&empty), "!path:data app", 5, false);
+    assert_eq!(paths(&excluded.hits), keep_app_paths());
+    assert_eq!(excluded.count, Some(2));
+
+    // 只 put 过条目的 delta 仍无 move：其自身索引（base 映射）也走内联路径过滤。
+    let mut added = Delta::new(Arc::clone(&index));
+    let keep = added.find(Path::new(r"C:\keep")).unwrap();
+    let extra = added
+        .put(
+            keep,
+            "zzzzzzzzzzzzzzzz_keep_app_3.txt",
+            &seen_for_move(false),
+            None,
+        )
+        .unwrap();
+    assert!(extra >= added.main_len());
+    assert!(!added.has_moves(), "只有新条目不算 move");
+    let own = added.search(&Search {
+        query: &q("path:keep app"),
+        limit: 5,
+        show_hidden: false,
+        threads: 2,
+        within: None,
+        collect_matched: false,
+        cancel: None,
+    });
+    assert_eq!(
+        paths(&own.hits),
+        [r"C:\keep\zzzzzzzzzzzzzzzz_keep_app_3.txt"],
+        "delta 自身索引无 move 时 path: 仍按 base 映射后的当前路径过滤"
+    );
+    assert_eq!(own.count, Some(1));
+}
+
+/// AUD-09 主索引：有移动 delta 时，`path:`/`!path:` 在入堆前按移动后的完整路径穷尽过滤。
+/// 150 个更高排名的非合规项（> limit*20）不再挤掉两个合规目标；count 精确；进堆的就是合规
+/// 项，所以 `collect_matched` 供后续 within 窄化时也只留下合规 id；`dir_part` 既有行为不变。
+#[test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn move_delta_path_filters_are_exhaustive_and_counted() {
+    let index = path_window_fixture(150);
+    let mut delta = Delta::new(Arc::clone(&index));
+    let rec = delta.record_move(
+        Path::new(r"C:\misc\old"),
+        Path::new(r"C:\misc\renamed"),
+        &seen_for_move(true),
+    );
+    assert!(
+        matches!(rec, Recorded::Moved { .. }),
+        "record_move: {rec:?}"
+    );
+    assert!(delta.has_moves());
+
+    let run = |within: Option<&[u32]>, text: &str, limit: usize, collect: bool| {
+        let query = q(text);
+        index.search_with(
+            &Search {
+                query: &query,
+                limit,
+                show_hidden: false,
+                threads: 2,
+                within,
+                collect_matched: collect,
+                cancel: None,
+            },
+            Some(&delta),
+        )
+    };
+    let expected = keep_app_paths();
+
+    // 正/负路径过滤都在 limit=5 下找到窗口外的两个目标，count 不再是 None。
+    let positive = run(None, "path:keep app", 5, true);
+    assert_eq!(
+        paths(&positive.hits),
+        expected,
+        "path: 不得被更高排名候选挤掉"
+    );
+    assert_eq!(positive.count, Some(2));
+    let negative = run(None, "!path:data app", 5, false);
+    assert_eq!(paths(&negative.hits), expected, "!path: 同样穷尽");
+    assert_eq!(negative.count, Some(2));
+
+    // 进堆前已过滤：collect_matched 不再包含路径不合规的 data 项，within 窄化仍得到正确结果。
+    let matched = positive.matched.expect("collect_matched");
+    assert_eq!(matched.len(), 2, "只有两个合规项进入匹配集合");
+    assert_eq!(
+        paths(&run(Some(&matched), "path:keep app", 5, false).hits),
+        expected
+    );
+    assert!(
+        run(Some(&matched), "path:data app", 5, false)
+            .hits
+            .is_empty(),
+        "不合规的 data 项不应留在 matched 中"
+    );
+
+    // 阈值回归：150 个合规项超过 limit*20，仍只返回 limit 条且 count 精确。
+    let many = run(None, "path:data app", 5, false);
+    assert_eq!(many.hits.len(), 5);
+    assert!(many.hits.iter().all(|h| h.path.starts_with(r"C:\data\")));
+    assert_eq!(many.count, Some(150));
+
+    // 不带 path: 的查询在 moved delta 下保持原排序与计数。
+    let plain = run(None, "app", 5, false);
+    assert_eq!(plain.hits.len(), 5);
+    assert!(plain.hits.iter().all(|h| h.path.starts_with(r"C:\data\")));
+    assert_eq!(plain.count, Some(152));
+
+    // dir_part（反斜杠前的目录部分）既有行为：沿移动后的目录路径匹配命中。
+    let dir_part = run(None, r"renamed\note", 5, false);
+    assert_eq!(paths(&dir_part.hits), [r"C:\misc\renamed\note.txt"]);
+}
+
+/// AUD-09 终止：有移动 delta + `path:` 时取消标志仍在扫描/收集前生效，不返回部分结果，
+/// 主索引与 delta 自身索引一致。
+#[test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn move_delta_path_search_honours_cancel() {
+    let index = path_window_fixture(150);
+    let mut delta = Delta::new(Arc::clone(&index));
+    let rec = delta.record_move(
+        Path::new(r"C:\misc\old"),
+        Path::new(r"C:\misc\renamed"),
+        &seen_for_move(true),
+    );
+    assert!(matches!(rec, Recorded::Moved { .. }));
+    let query = q("path:keep app");
+    let cancel = AtomicBool::new(true);
+    let search = Search {
+        query: &query,
+        limit: 5,
+        show_hidden: false,
+        threads: 2,
+        within: None,
+        collect_matched: true,
+        cancel: Some(&cancel),
+    };
+    let main = index.search_with(&search, Some(&delta));
+    assert!(main.cancelled && main.hits.is_empty() && main.matched.is_none());
+    let own = delta.search(&search);
+    assert!(own.cancelled && own.hits.is_empty() && own.matched.is_none());
+}
+
+/// AUD-09 delta 自身 items（base 映射）：无 move 时走内联快路径，正/负 `path:` 穷尽过滤，
+/// 超过 `limit * 20` 的 bulk 项不挤掉 keep 目标；count 精确、limit 生效。
+#[test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn delta_own_items_without_moves_keep_path_filter_limit_and_count() {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\bulk", vec![]);
+    fs.insert_dir(r"C:\keep", vec![]);
+    let mut index = Index::build(
+        fs.as_ref(),
+        &[PathBuf::from(r"C:\")],
+        2,
+        &AtomicBool::new(false),
+        &BuildProgress::default(),
+        &|| {},
+        false,
+    );
+    index.index_children();
+    let index = Arc::new(index);
+    let mut delta = Delta::new(Arc::clone(&index));
+    let bulk = delta.find(Path::new(r"C:\bulk")).unwrap();
+    for i in 0..150 {
+        let added = delta.put(
+            bulk,
+            &format!("app_{i:04}.txt"),
+            &seen_for_move(false),
+            None,
+        );
+        assert!(added.is_some(), "put bulk {i}");
+    }
+    let keep = delta.find(Path::new(r"C:\keep")).unwrap();
+    for i in 1..=2 {
+        let added = delta.put(
+            keep,
+            &format!("zzzzzzzzzzzzzzzz_keep_app_{i}.txt"),
+            &seen_for_move(false),
+            None,
+        );
+        assert!(added.is_some(), "put keep {i}");
+    }
+    assert!(!delta.has_moves(), "只有 put 的 delta 不应走移动分支");
+    let run = |text: &str, limit: usize| {
+        let query = q(text);
+        delta.search(&Search {
+            query: &query,
+            limit,
+            show_hidden: false,
+            threads: 2,
+            within: None,
+            collect_matched: false,
+            cancel: None,
+        })
+    };
+    let expected = keep_app_paths();
+    let positive = run("path:keep app", 5);
+    assert_eq!(paths(&positive.hits), expected);
+    assert_eq!(positive.count, Some(2));
+    let negative = run("!path:bulk app", 5);
+    assert_eq!(paths(&negative.hits), expected);
+    assert_eq!(negative.count, Some(2));
+    let limited = run("path:bulk app", 5);
+    assert_eq!(limited.hits.len(), 5);
+    assert!(limited.hits.iter().all(|h| h.path.starts_with(r"C:\bulk\")));
+    assert_eq!(limited.count, Some(150));
+}

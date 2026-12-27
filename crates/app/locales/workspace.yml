@@ -1886,23 +1886,23 @@ workspaces.auto:
   sk: "Automaticky si pamätať karty"
   cs: "Automaticky si pamatovat karty"
 workspaces.open_first:
-  en: "Open first when Arke starts"
-  zh-TW: "開啟 Arke 時先開這個"
-  zh-CN: "打开 Arke 时先开这个"
-  de: "Beim Start von Arke zuerst öffnen"
-  es: "Abrir primero al iniciar Arke"
-  pt-BR: "Abrir primeiro ao iniciar o Arke"
-  ja: "Arke の起動時に最初に開く"
-  ru: "Открывать первой при запуске Arke"
-  fr: "Ouvrir en premier au démarrage d’Arke"
-  ko: "Arke 시작 시 먼저 열기"
-  th: "เปิดก่อนเมื่อ Arke เริ่มทำงาน"
-  vi: "Mở đầu tiên khi Arke khởi động"
-  it: "Apri per prima all’avvio di Arke"
-  pl: "Otwieraj jako pierwszy po uruchomieniu Arke"
-  uk: "Відкривати першою під час запуску Arke"
-  sk: "Otvoriť ako prvý pri spustení Arke"
-  cs: "Otevřít jako první při spuštění Arke"
+  en: "Open first when LiteExplorer starts"
+  zh-TW: "開啟 LiteExplorer 時先開這個"
+  zh-CN: "打开 LiteExplorer 时先开这个"
+  de: "Beim Start von LiteExplorer zuerst öffnen"
+  es: "Abrir primero al iniciar LiteExplorer"
+  pt-BR: "Abrir primeiro ao iniciar o LiteExplorer"
+  ja: "LiteExplorer の起動時に最初に開く"
+  ru: "Открывать первой при запуске LiteExplorer"
+  fr: "Ouvrir en premier au démarrage de LiteExplorer"
+  ko: "LiteExplorer 시작 시 먼저 열기"
+  th: "เปิดก่อนเมื่อ LiteExplorer เริ่มทำงาน"
+  vi: "Mở đầu tiên khi LiteExplorer khởi động"
+  it: "Apri per prima all’avvio di LiteExplorer"
+  pl: "Otwieraj jako pierwszy po uruchomieniu LiteExplorer"
+  uk: "Відкривати першою під час запуску LiteExplorer"
+  sk: "Otvoriť ako prvý pri spustení LiteExplorer"
+  cs: "Otevřít jako první při spuštění LiteExplorer"
 workspaces.delete_this:
   en: "Delete workspace"
   zh-TW: "刪除工作區"
@@ -3132,59 +3132,59 @@ cmd.open_setup_guide:
   sk: Uvítacia stránka
   cs: Uvítací stránka
 cmd.toggle_takeover:
-  en: Turn “Open folders in Arke” on or off
-  zh-TW: 開啟或關閉「用 Arke 開啟資料夾」
-  zh-CN: 开启或关闭“用 Arke 打开文件夹”
-  de: „Ordner in Arke öffnen“ ein- oder ausschalten
-  es: Activar o desactivar «Abrir carpetas en Arke»
-  pt-BR: Ativar ou desativar “Abrir pastas no Arke”
-  ja: 「フォルダーを Arke で開く」のオン/オフを切り替え
-  ru: Включить или выключить «Открывать папки в Arke»
-  fr: Activer ou désactiver « Ouvrir les dossiers dans Arke »
-  ko: "\"Arke에서 폴더 열기\" 켜기/끄기"
-  th: เปิดหรือปิด “เปิดโฟลเดอร์ใน Arke”
-  vi: Bật hoặc tắt “Mở thư mục bằng Arke”
-  it: Attiva o disattiva «Apri le cartelle in Arke»
-  pl: Włącz lub wyłącz „Otwieraj foldery w Arke”
-  uk: Увімкнути або вимкнути «Відкривати папки в Arke»
-  sk: Zapnúť alebo vypnúť „Otvárať priečinky v Arke“
-  cs: Zapnout nebo vypnout „Otevírat složky v Arke“
+  en: Turn “Open folders in LiteExplorer” on or off
+  zh-TW: 開啟或關閉「用 LiteExplorer 開啟資料夾」
+  zh-CN: 开启或关闭“用 LiteExplorer 打开文件夹”
+  de: „Ordner in LiteExplorer öffnen“ ein- oder ausschalten
+  es: Activar o desactivar «Abrir carpetas en LiteExplorer»
+  pt-BR: Ativar ou desativar “Abrir pastas no LiteExplorer”
+  ja: 「フォルダーを LiteExplorer で開く」のオン/オフを切り替え
+  ru: Включить или выключить «Открывать папки в LiteExplorer»
+  fr: Activer ou désactiver « Ouvrir les dossiers dans LiteExplorer »
+  ko: "\"LiteExplorer에서 폴더 열기\" 켜기/끄기"
+  th: เปิดหรือปิด “เปิดโฟลเดอร์ใน LiteExplorer”
+  vi: Bật hoặc tắt “Mở thư mục bằng LiteExplorer”
+  it: Attiva o disattiva «Apri le cartelle in LiteExplorer»
+  pl: Włącz lub wyłącz „Otwieraj foldery w LiteExplorer”
+  uk: Увімкнути або вимкнути «Відкривати папки в LiteExplorer»
+  sk: Zapnúť alebo vypnúť „Otvárať priečinky v LiteExplorer“
+  cs: Zapnout nebo vypnout „Otevírat složky v LiteExplorer“
 takeover.now:
-  en: "Open folders in Arke: %{state}"
-  zh-TW: "用 Arke 開啟資料夾：%{state}"
-  zh-CN: "用 Arke 打开文件夹：%{state}"
-  de: "Ordner in Arke öffnen: %{state}"
-  es: "Abrir carpetas en Arke: %{state}"
-  pt-BR: "Abrir pastas no Arke: %{state}"
-  ja: "フォルダーを Arke で開く: %{state}"
-  ru: "Открывать папки в Arke: %{state}"
-  fr: "Ouvrir les dossiers dans Arke : %{state}"
-  ko: "Arke에서 폴더 열기: %{state}"
-  th: "เปิดโฟลเดอร์ใน Arke: %{state}"
-  vi: "Mở thư mục bằng Arke: %{state}"
-  it: "Apri le cartelle in Arke: %{state}"
-  pl: "Otwieraj foldery w Arke: %{state}"
-  uk: "Відкривати папки в Arke: %{state}"
-  sk: "Otvárať priečinky v Arke: %{state}"
-  cs: "Otevírat složky v Arke: %{state}"
+  en: "Open folders in LiteExplorer: %{state}"
+  zh-TW: "用 LiteExplorer 開啟資料夾：%{state}"
+  zh-CN: "用 LiteExplorer 打开文件夹：%{state}"
+  de: "Ordner in LiteExplorer öffnen: %{state}"
+  es: "Abrir carpetas en LiteExplorer: %{state}"
+  pt-BR: "Abrir pastas no LiteExplorer: %{state}"
+  ja: "フォルダーを LiteExplorer で開く: %{state}"
+  ru: "Открывать папки в LiteExplorer: %{state}"
+  fr: "Ouvrir les dossiers dans LiteExplorer : %{state}"
+  ko: "LiteExplorer에서 폴더 열기: %{state}"
+  th: "เปิดโฟลเดอร์ใน LiteExplorer: %{state}"
+  vi: "Mở thư mục bằng LiteExplorer: %{state}"
+  it: "Apri le cartelle in LiteExplorer: %{state}"
+  pl: "Otwieraj foldery w LiteExplorer: %{state}"
+  uk: "Відкривати папки в LiteExplorer: %{state}"
+  sk: "Otvárať priečinky v LiteExplorer: %{state}"
+  cs: "Otevírat složky v LiteExplorer: %{state}"
 cmd.quit:
-  en: Quit Arke
-  zh-TW: 結束 Arke
-  zh-CN: 退出 Arke
-  de: Arke beenden
-  es: Salir de Arke
-  pt-BR: Sair do Arke
-  ja: Arke を終了
-  ru: Выйти из Arke
-  fr: Quitter Arke
-  ko: Arke 종료
-  th: ออกจาก Arke
-  vi: Thoát Arke
-  it: Esci da Arke
-  pl: Zakończ Arke
-  uk: Вийти з Arke
-  sk: Ukončiť Arke
-  cs: Ukončit Arke
+  en: Quit LiteExplorer
+  zh-TW: 結束 LiteExplorer
+  zh-CN: 退出 LiteExplorer
+  de: LiteExplorer beenden
+  es: Salir de LiteExplorer
+  pt-BR: Sair do LiteExplorer
+  ja: LiteExplorer を終了
+  ru: Выйти из LiteExplorer
+  fr: Quitter LiteExplorer
+  ko: LiteExplorer 종료
+  th: ออกจาก LiteExplorer
+  vi: Thoát LiteExplorer
+  it: Esci da LiteExplorer
+  pl: Zakończ LiteExplorer
+  uk: Вийти з LiteExplorer
+  sk: Ukončiť LiteExplorer
+  cs: Ukončit LiteExplorer
 cmd.edit_layout:
   en: Edit layout
   zh-TW: 編輯版面
@@ -3456,23 +3456,41 @@ cmd.focus_computer_search:
   sk: Hľadať v tomto počítači
   cs: Hledat v tomto počítači
 cmd.global_search:
-  en: Bring Arke forward and search this PC
-  zh-TW: 叫出 Arke 並搜尋這台電腦
-  zh-CN: 调出 Arke 并搜索这台电脑
-  de: Arke nach vorn holen und diesen PC durchsuchen
-  es: Traer Arke al frente y buscar en este equipo
-  pt-BR: Trazer o Arke para a frente e pesquisar neste computador
-  ja: Arke を前面に出して PC を検索
-  ru: "Вывести Arke на передний план и искать на этом компьютере"
-  fr: "Mettre Arke au premier plan et rechercher dans ce PC"
-  ko: "Arke를 앞으로 가져와 내 PC 검색"
-  th: "นำ Arke มาด้านหน้าและค้นหาพีซีเครื่องนี้"
-  vi: Đưa Arke lên trước và tìm kiếm trong PC này
-  it: Porta Arke in primo piano e cerca in Questo PC
-  pl: Przywołaj Arke i szukaj na tym komputerze
-  uk: Показати Arke й шукати на цьому ПК
-  sk: Preniesť Arke do popredia a hľadať v tomto počítači
-  cs: Přenést Arke do popředí a hledat v tomto počítači
+  en: Bring LiteExplorer forward and search this PC
+  zh-TW: 叫出 LiteExplorer 並搜尋這台電腦
+  zh-CN: 调出 LiteExplorer 并搜索这台电脑
+  de: LiteExplorer nach vorn holen und diesen PC durchsuchen
+  es: Traer LiteExplorer al frente y buscar en este equipo
+  pt-BR: Trazer o LiteExplorer para a frente e pesquisar neste computador
+  ja: LiteExplorer を前面に出して PC を検索
+  ru: "Вывести LiteExplorer на передний план и искать на этом компьютере"
+  fr: "Mettre LiteExplorer au premier plan et rechercher dans ce PC"
+  ko: "LiteExplorer를 앞으로 가져와 내 PC 검색"
+  th: "นำ LiteExplorer มาด้านหน้าและค้นหาพีซีเครื่องนี้"
+  vi: Đưa LiteExplorer lên trước và tìm kiếm trong PC này
+  it: Porta LiteExplorer in primo piano e cerca in Questo PC
+  pl: Przywołaj LiteExplorer i szukaj na tym komputerze
+  uk: Показати LiteExplorer й шукати на цьому ПК
+  sk: Preniesť LiteExplorer do popredia a hľadať v tomto počítači
+  cs: Přenést LiteExplorer do popředí a hledat v tomto počítači
+cmd.global_everything_search:
+  en: Bring LiteExplorer forward for instant search
+  zh-TW: 叫出 LiteExplorer 並開啟極速全盤搜尋
+  zh-CN: 在任意程序中呼出极速全盘搜索
+  de: LiteExplorer nach vorn holen für Schnellsuche
+  es: Traer LiteExplorer al frente para búsqueda instantánea
+  pt-BR: Trazer o LiteExplorer para a frente para busca instantânea
+  ja: LiteExplorer を前面に出して即時検索
+  ru: "Вывести LiteExplorer на передний план для мгновенного поиска"
+  fr: "Mettre LiteExplorer au premier plan pour la recherche instantanée"
+  ko: "LiteExplorer를 앞으로 가져와 빠른 검색"
+  th: "นำ LiteExplorer มาด้านหน้าเพื่อค้นหาทันที"
+  vi: Đưa LiteExplorer lên trước để tìm kiếm nhanh
+  it: Porta LiteExplorer in primo piano per la ricerca rapida
+  pl: Przywołaj LiteExplorer do szybkiego wyszukiwania
+  uk: Показати LiteExplorer для миттєвого пошуку
+  sk: Preniesť LiteExplorer do popredia na okamžité vyhľadávanie
+  cs: Přenést LiteExplorer do popředí pro okamžité vyhledávání
 cmd.refresh:
   en: Refresh
   zh-TW: 重新整理
@@ -5311,3 +5329,653 @@ layout.shown_done:
   uk: "Показано: %{name}"
   sk: "Zobrazené: %{name}"
   cs: "Zobrazeno: %{name}"
+
+# ─── Everything overlay (Ctrl+E): 浮层全部界面文案，everything_search.rs 经 t!/tn! 读取
+everything.title:
+  en: "Instant search (Everything)"
+  zh-TW: "極速全碟搜尋 (Everything)"
+  zh-CN: "极速全盘搜索 (Everything)"
+  de: "Sofortsuche (Everything)"
+  es: "Búsqueda instantánea (Everything)"
+  pt-BR: "Busca instantânea (Everything)"
+  ja: "高速検索 (Everything)"
+  ru: "Мгновенный поиск (Everything)"
+  fr: "Recherche instantanée (Everything)"
+  ko: "빠른 검색 (Everything)"
+  th: "ค้นหาด่วน (Everything)"
+  vi: "Tìm kiếm tức thì (Everything)"
+  it: "Ricerca istantanea (Everything)"
+  pl: "Natychmiastowe wyszukiwanie (Everything)"
+  uk: "Миттєвий пошук (Everything)"
+  sk: "Okamžité vyhľadávanie (Everything)"
+  cs: "Okamžité vyhledávání (Everything)"
+everything.placeholder:
+  en: "Instant full-disk search: supports ext: · size: · dm: · path: · regex: · !exclude · |or"
+  zh-TW: "極速全碟搜尋：支援 ext: · size: · dm: · path: · regex: · !排除 · |或"
+  zh-CN: "极速全盘搜索：支持 ext: · size: · dm: · path: · regex: · !排除 · |或"
+  de: "Sofortsuche auf allen Laufwerken: unterstützt ext: · size: · dm: · path: · regex: · !Ausschluss · |oder"
+  es: "Búsqueda instantánea en todo el disco: admite ext: · size: · dm: · path: · regex: · !excluir · |o"
+  pt-BR: "Busca instantânea em todo o disco: aceita ext: · size: · dm: · path: · regex: · !excluir · |ou"
+  ja: "全ディスク高速検索：ext: · size: · dm: · path: · regex: · !除外 · |または に対応"
+  ru: "Мгновенный поиск по всему диску: поддерживаются ext: · size: · dm: · path: · regex: · !исключить · |или"
+  fr: "Recherche instantanée sur tout le disque : prend en charge ext: · size: · dm: · path: · regex: · !exclure · |ou"
+  ko: "전체 디스크 즉시 검색: ext: · size: · dm: · path: · regex: · !제외 · |또는 지원"
+  th: "ค้นหาทั้งดิสก์ทันที: รองรับ ext: · size: · dm: · path: · regex: · !ยกเว้น · |หรือ"
+  vi: "Tìm kiếm toàn đĩa tức thì: hỗ trợ ext: · size: · dm: · path: · regex: · !loại trừ · |hoặc"
+  it: "Ricerca istantanea su tutto il disco: supporta ext: · size: · dm: · path: · regex: · !escludi · |o"
+  pl: "Natychmiastowe wyszukiwanie na całym dysku: obsługuje ext: · size: · dm: · path: · regex: · !wyklucz · |lub"
+  uk: "Миттєвий пошук по всьому диску: підтримуються ext: · size: · dm: · path: · regex: · !виключити · |або"
+  sk: "Okamžité vyhľadávanie na celom disku: podporuje ext: · size: · dm: · path: · regex: · !vylúčiť · |alebo"
+  cs: "Okamžité vyhledávání na celém disku: podporuje ext: · size: · dm: · path: · regex: · !vyloučit · |nebo"
+everything.examples_heading:
+  en: "Everything syntax cheat sheet (click an example to try it now)"
+  zh-TW: "Everything 語法速查（點擊範例立即試用）"
+  zh-CN: "Everything 语法速查（点击示例立即试用）"
+  de: "Everything-Syntaxübersicht (Beispiel anklicken, um es sofort auszuprobieren)"
+  es: "Chuleta de sintaxis de Everything (haz clic en un ejemplo para probarlo)"
+  pt-BR: "Guia rápido da sintaxe do Everything (clique em um exemplo para testar na hora)"
+  ja: "Everything 構文早見表（例をクリックするとすぐに試せます）"
+  ru: "Шпаргалка по синтаксису Everything (нажмите на пример, чтобы сразу попробовать)"
+  fr: "Aide-mémoire de la syntaxe Everything (cliquez sur un exemple pour l’essayer)"
+  ko: "Everything 문법 빠른 참고 (예제를 클릭하면 바로 실행)"
+  th: "สรุปไวยากรณ์ Everything (คลิกตัวอย่างเพื่อลองทันที)"
+  vi: "Bảng tra nhanh cú pháp Everything (nhấp vào ví dụ để dùng thử ngay)"
+  it: "Promemoria della sintassi di Everything (fai clic su un esempio per provarlo subito)"
+  pl: "Ściągawka ze składni Everything (kliknij przykład, aby od razu go wypróbować)"
+  uk: "Шпаргалка з синтаксису Everything (натисніть приклад, щоб одразу спробувати)"
+  sk: "Ťahák na syntax Everything (kliknutím na príklad ho hneď vyskúšate)"
+  cs: "Přehled syntaxe Everything (kliknutím na příklad ho hned vyzkoušíte)"
+everything.example.recent_docs:
+  en: "Documents from the last 7 days"
+  zh-TW: "近 7 天的文件"
+  zh-CN: "近 7 天的文档"
+  de: "Dokumente der letzten 7 Tage"
+  es: "Documentos de los últimos 7 días"
+  pt-BR: "Documentos dos últimos 7 dias"
+  ja: "過去 7 日間のドキュメント"
+  ru: "Документы за последние 7 дней"
+  fr: "Documents des 7 derniers jours"
+  ko: "최근 7일 동안의 문서"
+  th: "เอกสารจาก 7 วันที่ผ่านมา"
+  vi: "Tài liệu trong 7 ngày qua"
+  it: "Documenti degli ultimi 7 giorni"
+  pl: "Dokumenty z ostatnich 7 dni"
+  uk: "Документи за останні 7 днів"
+  sk: "Dokumenty za posledných 7 dní"
+  cs: "Dokumenty za posledních 7 dní"
+everything.example.image_or:
+  en: "Images matching several extensions (OR)"
+  zh-TW: "圖片多副檔名或邏輯"
+  zh-CN: "图片多后缀或逻辑"
+  de: "Bilder mit mehreren Endungen (ODER)"
+  es: "Imágenes con varias extensiones (OR)"
+  pt-BR: "Imagens com várias extensões (OR)"
+  ja: "複数拡張子の画像（OR）"
+  ru: "Изображения с несколькими расширениями (ИЛИ)"
+  fr: "Images avec plusieurs extensions (OU)"
+  ko: "여러 확장자의 이미지(OR)"
+  th: "รูปภาพหลายนามสกุล (OR)"
+  vi: "Ảnh với nhiều phần mở rộng (OR)"
+  it: "Immagini con più estensioni (OR)"
+  pl: "Obrazy z wieloma rozszerzeniami (OR)"
+  uk: "Зображення з кількома розширеннями (АБО)"
+  sk: "Obrázky s viacerými príponami (OR)"
+  cs: "Obrázky s více příponami (OR)"
+everything.example.downloads_exclude_tmp_dir:
+  en: "Only the downloads path, excluding the tmp folder and its contents"
+  zh-TW: "指定 downloads 路徑並排除 tmp 目錄及其內容"
+  zh-CN: "指定 downloads 路径并排除 tmp 目录及其内容"
+  de: "Nur der downloads-Pfad, ohne den Ordner tmp und seine Inhalte"
+  es: "Solo la ruta downloads, excluyendo la carpeta tmp y su contenido"
+  pt-BR: "Somente o caminho downloads, excluindo a pasta tmp e seu conteúdo"
+  ja: "downloads パスに限定し、tmp フォルダーとその内容を除外"
+  ru: "Только путь downloads, за исключением папки tmp и её содержимого"
+  fr: "Uniquement le chemin downloads, en excluant le dossier tmp et son contenu"
+  ko: "downloads 경로만 검색하고 tmp 폴더와 그 내용은 제외"
+  th: "เฉพาะพาธ downloads โดยยกเว้นโฟลเดอร์ tmp และเนื้อหาภายใน"
+  vi: "Chỉ trong đường dẫn downloads, loại trừ thư mục tmp và nội dung bên trong"
+  it: "Solo il percorso downloads, esclusa la cartella tmp e il suo contenuto"
+  pl: "Tylko ścieżka downloads, z wyłączeniem katalogu tmp i jego zawartości"
+  uk: "Лише шлях downloads, крім папки tmp та її вмісту"
+  sk: "Iba cesta downloads, s vylúčením adresára tmp a jeho obsahu"
+  cs: "Pouze cesta downloads, s vyloučením složky tmp a jejího obsahu"
+everything.example.regex_prefix:
+  en: "Regex match starting with 2026"
+  zh-TW: "以正規表達式比對 2026 開頭"
+  zh-CN: "正则匹配 2026 开头"
+  de: "Regex-Treffer, der mit 2026 beginnt"
+  es: "Coincidencia regex que empieza por 2026"
+  pt-BR: "Correspondência regex que começa com 2026"
+  ja: "正規表現で 2026 で始まる名前に一致"
+  ru: "Совпадение по регулярному выражению, начинающееся с 2026"
+  fr: "Correspondance regex commençant par 2026"
+  ko: "정규식으로 2026으로 시작하는 항목 일치"
+  th: "จับคู่ด้วย regex ที่ขึ้นต้นด้วย 2026"
+  vi: "Khớp regex bắt đầu bằng 2026"
+  it: "Corrispondenza regex che inizia con 2026"
+  pl: "Dopasowanie regex zaczynające się od 2026"
+  uk: "Збіг за регулярним виразом, що починається з 2026"
+  sk: "Zhoda regulárneho výrazu začínajúca na 2026"
+  cs: "Shoda regulárního výrazu začínající na 2026"
+everything.filter.all:
+  en: "All"
+  zh-TW: "全部"
+  zh-CN: "全部"
+  de: "Alle"
+  es: "Todos"
+  pt-BR: "Todos"
+  ja: "すべて"
+  ru: "Все"
+  fr: "Tous"
+  ko: "전체"
+  th: "ทั้งหมด"
+  vi: "Tất cả"
+  it: "Tutti"
+  pl: "Wszystkie"
+  uk: "Усі"
+  sk: "Všetky"
+  cs: "Vše"
+everything.filter.files:
+  en: "Files"
+  zh-TW: "檔案"
+  zh-CN: "文件"
+  de: "Dateien"
+  es: "Archivos"
+  pt-BR: "Arquivos"
+  ja: "ファイル"
+  ru: "Файлы"
+  fr: "Fichiers"
+  ko: "파일"
+  th: "ไฟล์"
+  vi: "Tệp"
+  it: "File"
+  pl: "Pliki"
+  uk: "Файли"
+  sk: "Súbory"
+  cs: "Soubory"
+everything.filter.folders:
+  en: "Folders"
+  zh-TW: "資料夾"
+  zh-CN: "文件夹"
+  de: "Ordner"
+  es: "Carpetas"
+  pt-BR: "Pastas"
+  ja: "フォルダー"
+  ru: "Папки"
+  fr: "Dossiers"
+  ko: "폴더"
+  th: "โฟลเดอร์"
+  vi: "Thư mục"
+  it: "Cartelle"
+  pl: "Foldery"
+  uk: "Папки"
+  sk: "Priečinky"
+  cs: "Složky"
+everything.filter.regex:
+  en: ".* regex"
+  zh-TW: ".* 正規表達式"
+  zh-CN: ".* 正则"
+  de: ".* Regex"
+  es: ".* regex"
+  pt-BR: ".* regex"
+  ja: ".* 正規表現"
+  ru: ".* регулярное выражение"
+  fr: ".* regex"
+  ko: ".* 정규식"
+  th: ".* regex"
+  vi: ".* regex"
+  it: ".* regex"
+  pl: ".* regex"
+  uk: ".* регулярний вираз"
+  sk: ".* regulárny výraz"
+  cs: ".* regulární výraz"
+everything.view_all_in_tab:
+  en: "View all in a tab (Tab)"
+  zh-TW: "在分頁中檢視全部 (Tab)"
+  zh-CN: "在标签页查看全部 (Tab)"
+  de: "Alle in einem Tab anzeigen (Tab)"
+  es: "Ver todo en una pestaña (Tab)"
+  pt-BR: "Ver tudo em uma aba (Tab)"
+  ja: "タブですべて表示 (Tab)"
+  ru: "Показать все на вкладке (Tab)"
+  fr: "Tout afficher dans un onglet (Tab)"
+  ko: "탭에서 모두 보기 (Tab)"
+  th: "ดูทั้งหมดในแท็บ (Tab)"
+  vi: "Xem tất cả trong thẻ (Tab)"
+  it: "Mostra tutto in una scheda (Tab)"
+  pl: "Pokaż wszystko na karcie (Tab)"
+  uk: "Показати все на вкладці (Tab)"
+  sk: "Zobraziť všetko na karte (Tab)"
+  cs: "Zobrazit vše na kartě (Tab)"
+everything.error.invalid_regex:
+  en: "The regular expression is incomplete or invalid. Check the parentheses and escape characters."
+  zh-TW: "正規表達式格式尚未完成或無效，請檢查括號與跳脫字元。"
+  zh-CN: "正则表达式格式尚未完成或无效，请检查括号与转义字符。"
+  de: "Der reguläre Ausdruck ist unvollständig oder ungültig. Prüfe Klammern und Escape-Zeichen."
+  es: "La expresión regular está incompleta o no es válida. Revisa los paréntesis y los caracteres de escape."
+  pt-BR: "A expressão regular está incompleta ou é inválida. Verifique os parênteses e os caracteres de escape."
+  ja: "正規表現の書式が未完成か無効です。括弧とエスケープ文字を確認してください。"
+  ru: "Регулярное выражение не завершено или недопустимо. Проверьте скобки и экранирующие символы."
+  fr: "L’expression régulière est incomplète ou invalide. Vérifiez les parenthèses et les caractères d’échappement."
+  ko: "정규식 형식이 완성되지 않았거나 올바르지 않습니다. 괄호와 이스케이프 문자를 확인하세요."
+  th: "นิพจน์ทั่วไปยังไม่สมบูรณ์หรือไม่ถูกต้อง โปรดตรวจสอบวงเล็บและอักขระหลีก"
+  vi: "Biểu thức chính quy chưa hoàn chỉnh hoặc không hợp lệ. Hãy kiểm tra dấu ngoặc và ký tự thoát."
+  it: "L’espressione regolare è incompleta o non valida. Controlla le parentesi e i caratteri di escape."
+  pl: "Wyrażenie regularne jest niekompletne lub nieprawidłowe. Sprawdź nawiasy i znaki ucieczki."
+  uk: "Регулярний вираз незавершений або недійсний. Перевірте дужки та екрановані символи."
+  sk: "Regulárny výraz nie je dokončený alebo je neplatný. Skontrolujte zátvorky a escapované znaky."
+  cs: "Regulární výraz není dokončený nebo je neplatný. Zkontrolujte závorky a escapované znaky."
+everything.state.searching:
+  en: "Searching the full-disk index..."
+  zh-TW: "正在搜尋全碟索引..."
+  zh-CN: "正在检索全盘索引..."
+  de: "Der Laufwerksindex wird durchsucht..."
+  es: "Buscando en el índice de todo el disco..."
+  pt-BR: "Pesquisando no índice de todo o disco..."
+  ja: "全ディスクのインデックスを検索中..."
+  ru: "Поиск по индексу всего диска..."
+  fr: "Recherche dans l’index de tout le disque..."
+  ko: "전체 디스크 인덱스 검색 중..."
+  th: "กำลังค้นหาในดัชนีทั้งดิสก์..."
+  vi: "Đang tìm trong chỉ mục toàn đĩa..."
+  it: "Ricerca nell’indice dell’intero disco..."
+  pl: "Wyszukiwanie w indeksie całego dysku..."
+  uk: "Пошук в індексі всього диска..."
+  sk: "Prehľadávanie indexu celého disku..."
+  cs: "Prohledávání indexu celého disku..."
+everything.state.building:
+  en: "Building the full-disk index. Matching results will appear automatically when it is ready..."
+  zh-TW: "正在建立全碟索引，完成後將自動顯示符合的結果..."
+  zh-CN: "正在建立全盘索引，完成后将自动展示匹配结果..."
+  de: "Der Laufwerksindex wird aufgebaut. Treffer erscheinen automatisch, sobald er fertig ist..."
+  es: "Creando el índice de todo el disco. Los resultados coincidentes aparecerán automáticamente cuando esté listo..."
+  pt-BR: "Criando o índice de todo o disco. Os resultados correspondentes aparecerão automaticamente quando estiver pronto..."
+  ja: "全ディスクのインデックスを構築中です。完了すると一致する結果が自動的に表示されます..."
+  ru: "Создаётся индекс всего диска. Подходящие результаты появятся автоматически, когда он будет готов..."
+  fr: "Création de l’index de tout le disque. Les résultats correspondants s’afficheront automatiquement une fois prêt..."
+  ko: "전체 디스크 인덱스를 만드는 중입니다. 완료되면 일치하는 결과가 자동으로 표시됩니다..."
+  th: "กำลังสร้างดัชนีทั้งดิสก์ ผลลัพธ์ที่ตรงกันจะแสดงโดยอัตโนมัติเมื่อเสร็จสิ้น..."
+  vi: "Đang tạo chỉ mục toàn đĩa. Kết quả trùng khớp sẽ tự động hiển thị khi hoàn tất..."
+  it: "Creazione dell’indice dell’intero disco. I risultati corrispondenti appariranno automaticamente al termine..."
+  pl: "Trwa tworzenie indeksu całego dysku. Pasujące wyniki pojawią się automatycznie po zakończeniu..."
+  uk: "Створюється індекс усього диска. Відповідні результати з’являться автоматично, щойно він буде готовий..."
+  sk: "Vytvára sa index celého disku. Zhodujúce výsledky sa zobrazia automaticky po dokončení..."
+  cs: "Vytváří se index celého disku. Odpovídající výsledky se zobrazí automaticky po dokončení..."
+everything.state.disabled:
+  en: "The full-disk index is not enabled yet. Turn it on in Settings › Search."
+  zh-TW: "全碟索引尚未啟用，請前往「設定 › 搜尋」開啟。"
+  zh-CN: "全盘索引尚未启用，请前往「设置 › 搜索」开启。"
+  de: "Der Laufwerksindex ist noch nicht aktiviert. Aktiviere ihn unter Einstellungen › Suche."
+  es: "El índice de todo el disco aún no está activado. Actívalo en Configuración › Búsqueda."
+  pt-BR: "O índice de todo o disco ainda não está ativado. Ative-o em Configurações › Pesquisa."
+  ja: "全ディスクのインデックスはまだ有効になっていません。「設定 › 検索」で有効にしてください。"
+  ru: "Индекс всего диска ещё не включён. Включите его в разделе «Настройки › Поиск»."
+  fr: "L’index de tout le disque n’est pas encore activé. Activez-le dans Paramètres › Recherche."
+  ko: "전체 디스크 인덱스가 아직 활성화되지 않았습니다. 설정 › 검색에서 켜세요."
+  th: "ยังไม่ได้เปิดใช้ดัชนีทั้งดิสก์ เปิดได้ที่การตั้งค่า › การค้นหา"
+  vi: "Chỉ mục toàn đĩa chưa được bật. Hãy bật trong Cài đặt › Tìm kiếm."
+  it: "L’indice dell’intero disco non è ancora attivo. Attivalo in Impostazioni › Ricerca."
+  pl: "Indeks całego dysku nie jest jeszcze włączony. Włącz go w Ustawienia › Wyszukiwanie."
+  uk: "Індекс усього диска ще не ввімкнено. Увімкніть його в розділі «Налаштування › Пошук»."
+  sk: "Index celého disku ešte nie je zapnutý. Zapnite ho v Nastavenia › Hľadanie."
+  cs: "Index celého disku ještě není zapnutý. Zapněte ho v Nastavení › Hledání."
+everything.state.no_results:
+  en: "No matching files or folders found. Try loosening the filters or using wildcards."
+  zh-TW: "找不到符合的檔案或資料夾，試試放寬條件或使用萬用字元。"
+  zh-CN: "没有找到匹配的文件或文件夹，试试放宽条件或使用通配符。"
+  de: "Keine passenden Dateien oder Ordner gefunden. Lockere die Filter oder verwende Platzhalter."
+  es: "No se encontraron archivos ni carpetas coincidentes. Prueba a ampliar los filtros o usar comodines."
+  pt-BR: "Nenhum arquivo ou pasta correspondente encontrado. Tente afrouxar os filtros ou usar curingas."
+  ja: "一致するファイルやフォルダーが見つかりません。条件を緩めるか、ワイルドカードを使ってみてください。"
+  ru: "Подходящие файлы и папки не найдены. Попробуйте ослабить условия или использовать подстановочные знаки."
+  fr: "Aucun fichier ni dossier correspondant. Essayez d’assouplir les filtres ou d’utiliser des caractères génériques."
+  ko: "일치하는 파일이나 폴더를 찾지 못했습니다. 조건을 완화하거나 와일드카드를 사용해 보세요."
+  th: "ไม่พบไฟล์หรือโฟลเดอร์ที่ตรงกัน ลองผ่อนเงื่อนไขหรือใช้อักขระไวลด์การ์ด"
+  vi: "Không tìm thấy tệp hoặc thư mục phù hợp. Hãy thử nới lỏng điều kiện hoặc dùng ký tự đại diện."
+  it: "Nessun file o cartella corrispondente trovato. Prova ad allentare i filtri o a usare caratteri jolly."
+  pl: "Nie znaleziono pasujących plików ani folderów. Spróbuj poluzować filtry lub użyć symboli wieloznacznych."
+  uk: "Відповідних файлів або папок не знайдено. Спробуйте послабити умови або скористатися шаблонами."
+  sk: "Nenašli sa žiadne zodpovedajúce súbory ani priečinky. Skúste uvoľniť filtre alebo použiť zástupné znaky."
+  cs: "Nebyly nalezeny žádné odpovídající soubory ani složky. Zkuste uvolnit filtry nebo použít zástupné znaky."
+everything.index.indexed_one:
+  en: "Indexed %{count} item"
+  zh-TW: "已索引 %{count} 項"
+  zh-CN: "已索引 %{count} 项"
+  de: "%{count} Element indexiert"
+  es: "%{count} elemento indexado"
+  pt-BR: "%{count} item indexado"
+  ja: "%{count} 件をインデックス済み"
+  ru: "Проиндексирован %{count} элемент"
+  fr: "%{count} élément indexé"
+  ko: "%{count}개 인덱싱됨"
+  th: "จัดทำดัชนีแล้ว %{count} รายการ"
+  vi: "Đã lập chỉ mục %{count} mục"
+  it: "%{count} elemento indicizzato"
+  pl: "Zaindeksowano %{count} element"
+  uk: "Проіндексовано %{count} елемент"
+  sk: "Indexovaná %{count} položka"
+  cs: "Indexována %{count} položka"
+everything.index.indexed_other:
+  en: "Indexed %{count} items"
+  zh-TW: "已索引 %{count} 項"
+  zh-CN: "已索引 %{count} 项"
+  de: "%{count} Elemente indexiert"
+  es: "%{count} elementos indexados"
+  pt-BR: "%{count} itens indexados"
+  ja: "%{count} 件をインデックス済み"
+  ru: "Проиндексировано %{count} элементов"
+  fr: "%{count} éléments indexés"
+  ko: "%{count}개 인덱싱됨"
+  th: "จัดทำดัชนีแล้ว %{count} รายการ"
+  vi: "Đã lập chỉ mục %{count} mục"
+  it: "%{count} elementi indicizzati"
+  pl: "Zaindeksowano %{count} elementów"
+  uk: "Проіндексовано %{count} елементів"
+  sk: "Indexovaných %{count} položiek"
+  cs: "Indexováno %{count} položek"
+everything.index.indexed_updating_one:
+  en: "Indexed %{count} item (%{updating} updating)"
+  zh-TW: "已索引 %{count} 項（更新中 %{updating}）"
+  zh-CN: "已索引 %{count} 项（更新中 %{updating}）"
+  de: "%{count} Element indexiert (%{updating} werden aktualisiert)"
+  es: "%{count} elemento indexado (%{updating} en actualización)"
+  pt-BR: "%{count} item indexado (%{updating} em atualização)"
+  ja: "%{count} 件をインデックス済み（%{updating} 件を更新中）"
+  ru: "Проиндексирован %{count} элемент (обновляется %{updating})"
+  fr: "%{count} élément indexé (%{updating} en cours de mise à jour)"
+  ko: "%{count}개 인덱싱됨(%{updating}개 업데이트 중)"
+  th: "จัดทำดัชนีแล้ว %{count} รายการ (กำลังอัปเดต %{updating})"
+  vi: "Đã lập chỉ mục %{count} mục (đang cập nhật %{updating})"
+  it: "%{count} elemento indicizzato (%{updating} in aggiornamento)"
+  pl: "Zaindeksowano %{count} element (aktualizacja: %{updating})"
+  uk: "Проіндексовано %{count} елемент (оновлюється %{updating})"
+  sk: "Indexovaná %{count} položka (aktualizuje sa %{updating})"
+  cs: "Indexována %{count} položka (aktualizuje se %{updating})"
+everything.index.indexed_updating_other:
+  en: "Indexed %{count} items (%{updating} updating)"
+  zh-TW: "已索引 %{count} 項（更新中 %{updating}）"
+  zh-CN: "已索引 %{count} 项（更新中 %{updating}）"
+  de: "%{count} Elemente indexiert (%{updating} werden aktualisiert)"
+  es: "%{count} elementos indexados (%{updating} en actualización)"
+  pt-BR: "%{count} itens indexados (%{updating} em atualização)"
+  ja: "%{count} 件をインデックス済み（%{updating} 件を更新中）"
+  ru: "Проиндексировано %{count} элементов (обновляется %{updating})"
+  fr: "%{count} éléments indexés (%{updating} en cours de mise à jour)"
+  ko: "%{count}개 인덱싱됨(%{updating}개 업데이트 중)"
+  th: "จัดทำดัชนีแล้ว %{count} รายการ (กำลังอัปเดต %{updating})"
+  vi: "Đã lập chỉ mục %{count} mục (đang cập nhật %{updating})"
+  it: "%{count} elementi indicizzati (%{updating} in aggiornamento)"
+  pl: "Zaindeksowano %{count} elementów (aktualizacja: %{updating})"
+  uk: "Проіндексовано %{count} елементів (оновлюється %{updating})"
+  sk: "Indexovaných %{count} položiek (aktualizuje sa %{updating})"
+  cs: "Indexováno %{count} položek (aktualizuje se %{updating})"
+everything.index.building_count_one:
+  en: "Building the full-disk index: %{count} item"
+  zh-TW: "正在建立全碟索引：%{count} 項"
+  zh-CN: "正在建立全盘索引：%{count} 项"
+  de: "Laufwerksindex wird aufgebaut: %{count} Element"
+  es: "Creando el índice de todo el disco: %{count} elemento"
+  pt-BR: "Criando o índice de todo o disco: %{count} item"
+  ja: "全ディスクのインデックスを構築中：%{count} 件"
+  ru: "Создаётся индекс всего диска: %{count} элемент"
+  fr: "Création de l’index de tout le disque : %{count} élément"
+  ko: "전체 디스크 인덱스 생성 중: %{count}개"
+  th: "กำลังสร้างดัชนีทั้งดิสก์: %{count} รายการ"
+  vi: "Đang tạo chỉ mục toàn đĩa: %{count} mục"
+  it: "Creazione dell’indice dell’intero disco: %{count} elemento"
+  pl: "Tworzenie indeksu całego dysku: %{count} element"
+  uk: "Створюється індекс усього диска: %{count} елемент"
+  sk: "Vytvára sa index celého disku: %{count} položka"
+  cs: "Vytváří se index celého disku: %{count} položka"
+everything.index.building_count_other:
+  en: "Building the full-disk index: %{count} items"
+  zh-TW: "正在建立全碟索引：%{count} 項"
+  zh-CN: "正在建立全盘索引：%{count} 项"
+  de: "Laufwerksindex wird aufgebaut: %{count} Elemente"
+  es: "Creando el índice de todo el disco: %{count} elementos"
+  pt-BR: "Criando o índice de todo o disco: %{count} itens"
+  ja: "全ディスクのインデックスを構築中：%{count} 件"
+  ru: "Создаётся индекс всего диска: %{count} элементов"
+  fr: "Création de l’index de tout le disque : %{count} éléments"
+  ko: "전체 디스크 인덱스 생성 중: %{count}개"
+  th: "กำลังสร้างดัชนีทั้งดิสก์: %{count} รายการ"
+  vi: "Đang tạo chỉ mục toàn đĩa: %{count} mục"
+  it: "Creazione dell’indice dell’intero disco: %{count} elementi"
+  pl: "Tworzenie indeksu całego dysku: %{count} elementów"
+  uk: "Створюється індекс усього диска: %{count} елементів"
+  sk: "Vytvára sa index celého disku: %{count} položiek"
+  cs: "Vytváří se index celého disku: %{count} položek"
+everything.index.preparing:
+  en: "Preparing the full-disk index..."
+  zh-TW: "全碟索引準備中..."
+  zh-CN: "全盘索引准备中..."
+  de: "Laufwerksindex wird vorbereitet..."
+  es: "Preparando el índice de todo el disco..."
+  pt-BR: "Preparando o índice de todo o disco..."
+  ja: "全ディスクのインデックスを準備中..."
+  ru: "Подготовка индекса всего диска..."
+  fr: "Préparation de l’index de tout le disque..."
+  ko: "전체 디스크 인덱스 준비 중..."
+  th: "กำลังเตรียมดัชนีทั้งดิสก์..."
+  vi: "Đang chuẩn bị chỉ mục toàn đĩa..."
+  it: "Preparazione dell’indice dell’intero disco..."
+  pl: "Przygotowywanie indeksu całego dysku..."
+  uk: "Підготовка індексу всього диска..."
+  sk: "Príprava indexu celého disku..."
+  cs: "Příprava indexu celého disku..."
+everything.index.disabled:
+  en: "Indexing is off"
+  zh-TW: "索引未開啟"
+  zh-CN: "索引未开启"
+  de: "Indexierung ist aus"
+  es: "La indexación está desactivada"
+  pt-BR: "A indexação está desativada"
+  ja: "インデックスは無効です"
+  ru: "Индексация отключена"
+  fr: "L’indexation est désactivée"
+  ko: "인덱싱이 꺼져 있음"
+  th: "ปิดการจัดทำดัชนีอยู่"
+  vi: "Lập chỉ mục đang tắt"
+  it: "L’indicizzazione è disattivata"
+  pl: "Indeksowanie jest wyłączone"
+  uk: "Індексування вимкнено"
+  sk: "Indexovanie je vypnuté"
+  cs: "Indexování je vypnuté"
+everything.footer.searching:
+  en: "Searching... · %{index}"
+  zh-TW: "搜尋中... · %{index}"
+  zh-CN: "检索中... · %{index}"
+  de: "Suche läuft... · %{index}"
+  es: "Buscando... · %{index}"
+  pt-BR: "Pesquisando... · %{index}"
+  ja: "検索中... · %{index}"
+  ru: "Поиск... · %{index}"
+  fr: "Recherche... · %{index}"
+  ko: "검색 중... · %{index}"
+  th: "กำลังค้นหา... · %{index}"
+  vi: "Đang tìm kiếm... · %{index}"
+  it: "Ricerca in corso... · %{index}"
+  pl: "Wyszukiwanie... · %{index}"
+  uk: "Пошук... · %{index}"
+  sk: "Prehľadávanie... · %{index}"
+  cs: "Prohledávání... · %{index}"
+everything.footer.hits_one:
+  en: "%{shown} match · %{ms} ms · %{index}"
+  zh-TW: "命中 %{shown} 項 · %{ms} ms · %{index}"
+  zh-CN: "命中 %{shown} 项 · %{ms} ms · %{index}"
+  de: "%{shown} Treffer · %{ms} ms · %{index}"
+  es: "%{shown} coincidencia · %{ms} ms · %{index}"
+  pt-BR: "%{shown} correspondência · %{ms} ms · %{index}"
+  ja: "%{shown} 件一致 · %{ms} ms · %{index}"
+  ru: "Найдено %{shown} совпадение · %{ms} ms · %{index}"
+  fr: "%{shown} résultat · %{ms} ms · %{index}"
+  ko: "%{shown}개 일치 · %{ms} ms · %{index}"
+  th: "พบ %{shown} รายการ · %{ms} ms · %{index}"
+  vi: "%{shown} kết quả khớp · %{ms} ms · %{index}"
+  it: "%{shown} corrispondenza · %{ms} ms · %{index}"
+  pl: "%{shown} dopasowanie · %{ms} ms · %{index}"
+  uk: "Знайдено %{shown} збіг · %{ms} ms · %{index}"
+  sk: "%{shown} zhoda · %{ms} ms · %{index}"
+  cs: "%{shown} shoda · %{ms} ms · %{index}"
+everything.footer.hits_other:
+  en: "%{shown} matches · %{ms} ms · %{index}"
+  zh-TW: "命中 %{shown} 項 · %{ms} ms · %{index}"
+  zh-CN: "命中 %{shown} 项 · %{ms} ms · %{index}"
+  de: "%{shown} Treffer · %{ms} ms · %{index}"
+  es: "%{shown} coincidencias · %{ms} ms · %{index}"
+  pt-BR: "%{shown} correspondências · %{ms} ms · %{index}"
+  ja: "%{shown} 件一致 · %{ms} ms · %{index}"
+  ru: "Найдено %{shown} совпадений · %{ms} ms · %{index}"
+  fr: "%{shown} résultats · %{ms} ms · %{index}"
+  ko: "%{shown}개 일치 · %{ms} ms · %{index}"
+  th: "พบ %{shown} รายการ · %{ms} ms · %{index}"
+  vi: "%{shown} kết quả khớp · %{ms} ms · %{index}"
+  it: "%{shown} corrispondenze · %{ms} ms · %{index}"
+  pl: "%{shown} dopasowań · %{ms} ms · %{index}"
+  uk: "Знайдено %{shown} збігів · %{ms} ms · %{index}"
+  sk: "%{shown} zhôd · %{ms} ms · %{index}"
+  cs: "%{shown} shod · %{ms} ms · %{index}"
+everything.footer.live:
+  en: " · USN live"
+  zh-TW: " · USN 即時"
+  zh-CN: " · USN 实时"
+  de: " · USN live"
+  es: " · USN en vivo"
+  pt-BR: " · USN ao vivo"
+  ja: " · USN リアルタイム"
+  ru: " · USN в реальном времени"
+  fr: " · USN en direct"
+  ko: " · USN 실시간"
+  th: " · USN แบบเรียลไทม์"
+  vi: " · USN trực tiếp"
+  it: " · USN in tempo reale"
+  pl: " · USN na żywo"
+  uk: " · USN у реальному часі"
+  sk: " · USN naživo"
+  cs: " · USN v reálném čase"
+everything.shortcuts:
+  en: "Enter to open · Ctrl+Enter to reveal · Shift+Enter to split · Ctrl+Shift+C to copy path · Esc to close"
+  zh-TW: "Enter 開啟 · Ctrl+Enter 定位 · Shift+Enter 分割畫面 · Ctrl+Shift+C 複製路徑 · Esc 關閉"
+  zh-CN: "Enter 打开 · Ctrl+Enter 定位 · Shift+Enter 分屏 · Ctrl+Shift+C 复制路径 · Esc 关闭"
+  de: "Enter: öffnen · Ctrl+Enter: anzeigen · Shift+Enter: teilen · Ctrl+Shift+C: Pfad kopieren · Esc: schließen"
+  es: "Enter para abrir · Ctrl+Enter para ubicar · Shift+Enter para dividir · Ctrl+Shift+C para copiar la ruta · Esc para cerrar"
+  pt-BR: "Enter para abrir · Ctrl+Enter para localizar · Shift+Enter para dividir · Ctrl+Shift+C para copiar o caminho · Esc para fechar"
+  ja: "Enter で開く · Ctrl+Enter で場所を表示 · Shift+Enter で分割 · Ctrl+Shift+C でパスをコピー · Esc で閉じる"
+  ru: "Enter — открыть · Ctrl+Enter — показать в папке · Shift+Enter — разделить · Ctrl+Shift+C — копировать путь · Esc — закрыть"
+  fr: "Enter pour ouvrir · Ctrl+Enter pour localiser · Shift+Enter pour diviser · Ctrl+Shift+C pour copier le chemin · Esc pour fermer"
+  ko: "Enter 열기 · Ctrl+Enter 위치 표시 · Shift+Enter 분할 · Ctrl+Shift+C 경로 복사 · Esc 닫기"
+  th: "Enter เปิด · Ctrl+Enter แสดงตำแหน่ง · Shift+Enter แบ่งหน้าจอ · Ctrl+Shift+C คัดลอกพาธ · Esc ปิด"
+  vi: "Enter mở · Ctrl+Enter định vị · Shift+Enter chia đôi · Ctrl+Shift+C sao chép đường dẫn · Esc đóng"
+  it: "Enter per aprire · Ctrl+Enter per individuare · Shift+Enter per dividere · Ctrl+Shift+C per copiare il percorso · Esc per chiudere"
+  pl: "Enter otwiera · Ctrl+Enter pokazuje w folderze · Shift+Enter dzieli widok · Ctrl+Shift+C kopiuje ścieżkę · Esc zamyka"
+  uk: "Enter відкрити · Ctrl+Enter показати в папці · Shift+Enter розділити · Ctrl+Shift+C копіювати шлях · Esc закрити"
+  sk: "Enter otvoriť · Ctrl+Enter zobraziť v priečinku · Shift+Enter rozdeliť · Ctrl+Shift+C kopírovať cestu · Esc zavrieť"
+  cs: "Enter otevřít · Ctrl+Enter zobrazit v umístění · Shift+Enter rozdělit · Ctrl+Shift+C kopírovat cestu · Esc zavřít"
+everything.enable_index:
+  en: Enable full-disk index
+  zh-TW: 立即開啟全磁碟索引
+  zh-CN: 立即开启全盘索引
+  de: Vollständigen Laufwerksindex aktivieren
+  es: Activar el índice de disco completo
+  pt-BR: Ativar índice de disco completo
+  ja: フルディスク インデックスを有効にする
+  ru: "Включить индекс всех дисков"
+  fr: "Activer l'index complet du disque"
+  ko: "전체 디스크 색인 켜기"
+  th: "เปิดใช้ดัชนีทั้งดิสก์"
+  vi: Bật chỉ mục toàn ổ đĩa
+  it: Attiva indice completo del disco
+  pl: Włącz indeks całego dysku
+  uk: Увімкнути індекс усіх дисків
+  sk: Zapnúť index celého disku
+  cs: Zapnout index celého disku
+everything.similar_heading:
+  en: Similar matches
+  zh-TW: 相似符合
+  zh-CN: 相似匹配
+  de: Ähnliche Treffer
+  es: Coincidencias similares
+  pt-BR: Correspondências semelhantes
+  ja: 類似する一致
+  ru: "Похожие совпадения"
+  fr: "Résultats similaires"
+  ko: "유사한 일치"
+  th: "รายการที่คล้ายกัน"
+  vi: Kết quả tương tự
+  it: Corrispondenze simili
+  pl: Podobne wyniki
+  uk: Схожі збіги
+  sk: Podobné zhody
+  cs: Podobné shody
+everything.sort.match:
+  en: Relevance
+  zh-TW: 關聯性
+  zh-CN: 相关性
+  de: Relevanz
+  es: Relevancia
+  pt-BR: Relevância
+  ja: 関連性
+  ru: "Релевантность"
+  fr: "Pertinence"
+  ko: "관련성"
+  th: "ความเกี่ยวข้อง"
+  vi: Độ liên quan
+  it: Rilevanza
+  pl: Trafność
+  uk: Релевантність
+  sk: Relevancia
+  cs: Relevance
+everything.sort.newest:
+  en: Newest
+  zh-TW: 最新修改
+  zh-CN: 最新修改
+  de: Neueste
+  es: Más recientes
+  pt-BR: Mais recentes
+  ja: 更新日時
+  ru: "Новые"
+  fr: "Plus récents"
+  ko: "최신순"
+  th: "ใหม่ล่าสุด"
+  vi: Mới nhất
+  it: Più recenti
+  pl: Najnowsze
+  uk: Найновіші
+  sk: Najnovšie
+  cs: Nejnovější
+everything.sort.largest:
+  en: Largest
+  zh-TW: 最大檔案
+  zh-CN: 最大文件
+  de: Größte
+  es: Más grandes
+  pt-BR: Maiores
+  ja: 最大
+  ru: "Крупные"
+  fr: "Plus volumineux"
+  ko: "큰 파일"
+  th: "ใหญ่ที่สุด"
+  vi: Lớn nhất
+  it: Più grandi
+  pl: Największe
+  uk: Найбільші
+  sk: Najväčšie
+  cs: Největší
+everything.quick_look:
+  en: Quick Look
+  zh-TW: 快速預覽
+  zh-CN: 快速预览
+  de: Schnellansicht
+  es: Vista rápida
+  pt-BR: Visualização rápida
+  ja: クイックルック
+  ru: "Быстрый просмотр"
+  fr: "Aperçu rapide"
+  ko: "빠른 미리 보기"
+  th: "ดูตัวอย่างด่วน"
+  vi: Xem nhanh
+  it: Anteprima rapida
+  pl: Szybki podgląd
+  uk: Швидкий перегляд
+  sk: Rýchly náhľad
+  cs: Rychlý náhled

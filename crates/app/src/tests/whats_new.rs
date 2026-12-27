@@ -171,6 +171,8 @@ fn opens_once_after_an_update(cx: &mut TestAppContext) {
 
     restart_as(&ws, cx, "0.3.0", Some(Channel::Stable), false);
     assert_eq!(shown_page(cx), None, "once per version");
+    // 清理测试覆盖的全局 changelog，避免污染同进程后续用例。
+    crate::whats_new::set_changelog_for_test(None);
 }
 
 /// Skipped versions are all listed, newest first: the newest as cards, the ones before folded
@@ -782,6 +784,8 @@ fn settings_about_shows_it_and_turns_it_off(cx: &mut TestAppContext) {
     cx.simulate_resize(gpui::size(gpui::px(1400.), gpui::px(3000.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
+    // 确保使用内置完整 changelog，不受同进程前序用例设置的测试覆盖影响。
+    crate::whats_new::set_changelog_for_test(None);
     settings_category(cx, &t!("settings.about"));
     cx.run_until_parked();
 
@@ -887,8 +891,8 @@ fn the_whats_new_star_line_only_opens_github(cx: &mut TestAppContext) {
 fn release(version: &str) -> Release {
     Release {
         version: version.into(),
-        exe_url: format!("https://example.test/arke-{version}.exe"),
-        exe_name: format!("arke-{version}.exe"),
+        exe_url: format!("https://example.test/liteexplorer-{version}.exe"),
+        exe_name: format!("liteexplorer-{version}.exe"),
         size: 1,
         sha_url: None,
         sig_url: String::new(),
@@ -1185,7 +1189,7 @@ fn a_declined_installer_keeps_the_notice_with_a_retry(cx: &mut TestAppContext) {
     fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
     let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
     cx.update(|_, cx| Workspace::pretend_build_for_test("0.3.0", Some(Channel::Stable), cx));
-    let installer = PathBuf::from(r"C:\t\arke-0.4.0-setup.exe");
+    let installer = PathBuf::from(r"C:\t\liteexplorer-0.4.0-setup.exe");
     cx.update(|_, cx| {
         UpdateState::set_for_test(cx, UpdateState::Ready(release("0.4.0"), installer.clone()));
     });
@@ -1236,16 +1240,16 @@ fn a_new_version_that_cant_start_is_rolled_back(cx: &mut TestAppContext) {
     let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
     let tmp_dir = tempfile::tempdir().unwrap();
     let dir = tmp_dir.path().to_path_buf();
-    let exe = dir.join("arke.exe");
+    let exe = dir.join("liteexplorer.exe");
     std::fs::write(&exe, b"not a program").unwrap();
-    std::fs::write(dir.join("arke.exe.old"), b"the version that runs").unwrap();
+    std::fs::write(dir.join("liteexplorer.exe.old"), b"the version that runs").unwrap();
     cx.update(|_, cx| crate::update::restart(&exe, cx));
     cx.run_until_parked();
     assert_eq!(std::fs::read(&exe).unwrap(), b"the version that runs");
-    assert!(!dir.join("arke.exe.old").exists());
+    assert!(!dir.join("liteexplorer.exe.old").exists());
     match cx.update(|_, cx| UpdateState::get(cx)) {
         UpdateState::Failed(message) => {
-            assert!(message.contains("arke.exe"), "{message}");
+            assert!(message.contains("liteexplorer.exe"), "{message}");
         }
         other => panic!("{other:?}"),
     }

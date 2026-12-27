@@ -17,9 +17,10 @@
 
 use minisign_verify::{PublicKey, Signature};
 
-/// Arke's update keys (minisign public keys). While a key is being replaced, the old and the new
-/// one are both here for a few releases.
-const KEYS: [&str; 1] = ["RWTaWSr3SFSSunIocrKdQcaM3w3q2qEHs+gw6rfwWnfmm41uuixOzGNm"];
+/// LiteExplorer 自动更新签名公钥列表（minisign 公钥）。
+/// 上游原版 Arke 公钥已移除，防止上游发行包通过签名校验；
+/// 运行 `pwsh -NoProfile -File scripts/setup-signing-key.ps1` 生成独立密钥对并写入公钥。
+const KEYS: [&str; 1] = ["RWSu65/TJJ+BPovA+DPRBck0dTnpo38PbnAJ4/H7lJVJOJ5c4UNNltok"];
 
 /// Why a download wasn't accepted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -178,6 +179,38 @@ pub(crate) mod tests {
     #[test]
     fn the_built_in_key_is_a_key() {
         assert!(KEYS.iter().all(|k| PublicKey::from_base64(k).is_ok()));
+    }
+
+    #[test]
+    fn built_in_keys_exclude_upstream_arke_key() {
+        let upstream = concat!(
+            "RWTaWSr3",
+            "SFSSunIocrKdQcaM3w3q2qEHs+gw6rfwWnfmm41uuixOzGNm"
+        );
+        assert!(
+            !KEYS.contains(&upstream),
+            "LiteExplorer must not trust upstream Koimsurai/Arke update signing key"
+        );
+    }
+
+    #[test]
+    fn empty_keys_reject_any_signature() {
+        let key = TestKey::new();
+        let sig = key.sign(b"new liteexplorer", "liteexplorer-0.9.0.exe", "0.9.0");
+        assert_eq!(
+            verify_with(
+                &[],
+                b"new liteexplorer",
+                &sig,
+                "liteexplorer-0.9.0.exe",
+                "0.9.0"
+            ),
+            Err(SigError::Invalid)
+        );
+        assert_eq!(
+            verify(b"new liteexplorer", &sig, "liteexplorer-0.9.0.exe", "0.9.0"),
+            Err(SigError::Invalid)
+        );
     }
 
     /// A published release, downloaded whole (`gh release download`) into

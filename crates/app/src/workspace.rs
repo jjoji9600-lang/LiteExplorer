@@ -24,8 +24,8 @@ use gpui::{
 
 use crate::bench::Bench;
 use crate::chrome::ChromeExt as _;
-use crate::explorer::{Explorer, Services, StartClock};
 use crate::everything_search::EverythingSearch;
+use crate::explorer::{Explorer, Services, StartClock};
 use crate::palette::LocationPalette;
 use crate::redraw::Stores;
 use crate::settings::{SettingsStore, TabLayout};

@@ -30,9 +30,9 @@ pub const RUN_AS: &str = "Interactive User";
 /// installer's).
 pub const MARK_VALUE: &str = "RegisteredBy";
 /// [`MARK_VALUE`]'s text.
-pub const MARK: &str = "Open folders in Arke";
+pub const MARK: &str = "Open folders in LiteExplorer";
 /// The class's name, as the installer writes it.
-const NAME: &str = "Arke";
+const NAME: &str = "LiteExplorer";
 
 /// `Software\Classes\CLSID\{class}`.
 fn class_key() -> String {
@@ -230,9 +230,9 @@ mod tests {
 
     const EXE: &str = r"C:\Users\me\Tools\Arke\arke.exe";
     const SERVER: &str =
-        r"Software\Classes\CLSID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}\LocalServer32";
-    const CLASS: &str = r"Software\Classes\CLSID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}";
-    const APP_ID: &str = r"Software\Classes\AppID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}";
+        r"Software\Classes\CLSID\{4D9C2E71-8A3F-4B6D-9E12-7C4B5A90F318}\LocalServer32";
+    const CLASS: &str = r"Software\Classes\CLSID\{4D9C2E71-8A3F-4B6D-9E12-7C4B5A90F318}";
+    const APP_ID: &str = r"Software\Classes\AppID\{4D9C2E71-8A3F-4B6D-9E12-7C4B5A90F318}";
 
     fn exe() -> &'static Path {
         Path::new(EXE)
@@ -249,7 +249,7 @@ mod tests {
 
     /// What `installer/arke.iss` writes for an all-users install at `exe`.
     fn installer(reg: &MemoryRegistry, exe: &str) {
-        reg.put(CLASS, "", "Arke");
+        reg.put(CLASS, "", "LiteExplorer");
         reg.put(CLASS, "AppID", ARKE_CLSID);
         reg.put(SERVER, "", &format!("\"{exe}\""));
         reg.put(APP_ID, "RunAs", RUN_AS);

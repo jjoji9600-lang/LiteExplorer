@@ -249,6 +249,12 @@ fn about_legal() -> AnyElement {
         )
         .child(
             div()
+                .debug_selector(|| "about-modified".to_owned())
+                .w_full()
+                .child(readable(crate::build_info::MODIFICATION_NOTICE)),
+        )
+        .child(
+            div()
                 .debug_selector(|| "about-legal".to_owned())
                 .max_w_full()
                 .child(readable(t!("settings.about_legal").into_owned())),

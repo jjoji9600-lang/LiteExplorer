@@ -22,10 +22,10 @@ use std::process::Command;
 
 use super::service::Config;
 
-pub(crate) const UNIT_PATH: &str = "/etc/systemd/system/arke-indexd.service";
-const UNIT_NAME: &str = "arke-indexd.service";
+pub(crate) const UNIT_PATH: &str = "/etc/systemd/system/liteexplorer-indexd.service";
+const UNIT_NAME: &str = "liteexplorer-indexd.service";
 /// Where a program that isn't root's, or not in a folder of programs, is copied to.
-const COPY_PATH: &str = "/usr/local/sbin/arke-indexd";
+const COPY_PATH: &str = "/usr/local/sbin/liteexplorer-indexd";
 /// The folders of programs, labeled `bin_t` under SELinux.
 const PROGRAM_DIRS: [&str; 6] = [
     "/usr/bin",
@@ -46,10 +46,9 @@ pub(crate) fn unit(program: &Path, prefix: Option<&str>) -> String {
     format!(
         "\
 [Unit]
-Description=Arke index service: keeps whole-computer search up to date
-Documentation=https://github.com/Koimsurai/Arke/blob/main/docs/change-journal.md
+Description=LiteExplorer index service: keeps whole-computer search up to date
 After=local-fs.target
-# Arke removed without removing the service first (packages run no scripts): nothing to start.
+# LiteExplorer removed without removing the service first (packages run no scripts): nothing to start.
 ConditionPathExists={program}
 
 [Service]
@@ -57,9 +56,9 @@ ExecStart={command}
 Restart=on-failure
 RestartSec=5
 # The journals, and the socket with the service's own mounts.
-StateDirectory=arke-indexd
+StateDirectory=liteexplorer-indexd
 StateDirectoryMode=0755
-RuntimeDirectory=arke-indexd
+RuntimeDirectory=liteexplorer-indexd
 RuntimeDirectoryMode=0755
 # fanotify and btrfs mounts; folder handles to paths; checking paths as each user.
 CapabilityBoundingSet=CAP_SYS_ADMIN CAP_DAC_READ_SEARCH CAP_SETUID CAP_SETGID
@@ -160,9 +159,7 @@ fn not_nixos() -> io::Result<()> {
     if nixos() {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
-            "on NixOS, turn the service on in the system's configuration: \
-             programs.arke.searchService.enable = true; from github:Koimsurai/arke-packages \
-             (see its README)",
+            "on NixOS, manage the LiteExplorer search service declaratively in your system configuration",
         ))
     } else {
         Ok(())
@@ -267,8 +264,10 @@ mod tests {
             text.contains("ConditionPathExists=/usr/bin/arke\n"),
             "removed with Arke"
         );
-        let text = unit(Path::new("/opt/x/arke-indexd"), None);
-        assert!(text.contains("ExecStart=\"/opt/x/arke-indexd\" run\n"));
+        let text = unit(Path::new("/opt/x/liteexplorer-indexd"), None);
+        assert!(text.contains("ExecStart=\"/opt/x/liteexplorer-indexd\" run\n"));
+        assert!(text.contains("StateDirectory=liteexplorer-indexd\n"));
+        assert!(text.contains("RuntimeDirectory=liteexplorer-indexd\n"));
     }
 
     #[test]

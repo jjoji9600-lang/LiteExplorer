@@ -64,10 +64,13 @@ impl Default for ServiceJournal {
 }
 
 impl ServiceJournal {
-    /// The installed service's (in development, `ARKE_INDEXD_SOCKET`'s).
+    /// The installed service's (in development, `LITEEXPLORER_INDEXD_SOCKET` or legacy `ARKE_INDEXD_SOCKET`).
     pub fn new() -> Self {
         let custom = cfg!(debug_assertions)
-            .then(|| std::env::var_os("ARKE_INDEXD_SOCKET"))
+            .then(|| {
+                std::env::var_os("LITEEXPLORER_INDEXD_SOCKET")
+                    .or_else(|| std::env::var_os("ARKE_INDEXD_SOCKET"))
+            })
             .flatten();
         Self {
             socket: custom.map_or_else(|| PathBuf::from(SOCKET_PATH), PathBuf::from),
@@ -171,7 +174,7 @@ impl Journal for ServiceJournal {
             stopped: Arc::clone(&stopped),
         };
         std::thread::Builder::new()
-            .name("arke-indexd-follow".into())
+            .name("liteexplorer-indexd-follow".into())
             .spawn(move || {
                 loop {
                     let reply = receive(&mut stream);

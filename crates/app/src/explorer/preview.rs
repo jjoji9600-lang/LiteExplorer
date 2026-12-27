@@ -449,6 +449,9 @@ impl Explorer {
     /// [`preview_target`](Self::preview_target); `follow_cursor` takes the cursor item even when
     /// it isn't selected (Quick Look).
     fn item_target(&self, follow_cursor: bool) -> Option<(PathBuf, Entry)> {
+        if follow_cursor && let Some(target) = &self.quick_look_override {
+            return Some(target.clone());
+        }
         if self.search.mode {
             // The hit under the cursor, while it is selected (or asked for).
             let ix = self.current_cursor()?;
@@ -915,9 +918,34 @@ impl Explorer {
         cx.notify();
     }
 
+    /// 从 Everything 搜索命中直接打开 Quick Look（使用索引元数据构造轻量 `Entry`，零同步磁盘 I/O）。
+    pub(crate) fn open_quick_look_for_hit(
+        &mut self,
+        hit: arke_core::index::IndexHit,
+        cx: &mut Context<Self>,
+    ) {
+        let name = hit.path.file_name().map_or_else(
+            || hit.path.display().to_string(),
+            |n| n.to_string_lossy().into_owned(),
+        );
+        let kind = if hit.is_dir {
+            arke_core::EntryKind::Dir
+        } else {
+            arke_core::EntryKind::File
+        };
+        let entry = Entry::new(name, kind, hit.size, hit.modified, 0);
+        self.quick_look_override = Some((hit.path.clone(), entry.clone()));
+        self.quick_look.open = true;
+        self.quick_look.closing = None;
+        self.push_preview_props(cx);
+        self.preview.update(cx, |p, cx| p.show(hit.path, entry, cx));
+        cx.notify();
+    }
+
     /// Quick Look is closed (and done fading): back to normal zoom, and drop the item unless the
     /// preview pane shows it.
     fn after_quick_look(&mut self, cx: &mut Context<Self>) {
+        self.quick_look_override = None;
         let keep = self.display.preview_pane;
         self.preview.update(cx, |p, cx| p.after_look(keep, cx));
     }

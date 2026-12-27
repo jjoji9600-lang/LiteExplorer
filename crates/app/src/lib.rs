@@ -225,7 +225,8 @@ use crate::follow_settings::{
 };
 use crate::instance::{OpenRequest, Page, Request};
 use crate::open_request::{
-    bring_forward_to_search, note_launch, open_target, search_computer, shell_window, unix_ms_now,
+    bring_forward_to_everything, bring_forward_to_search, note_launch, open_target,
+    search_computer, shell_window, unix_ms_now,
 };
 use crate::platform::SystemShell;
 use crate::resident_service::{HandOff, hand_off, quit_with_last_window, start_resident_service};
@@ -677,13 +678,23 @@ fn app_main(mut args: Args) {
             follow_takeover_setting(&store, &services, cx);
             follow_win_e_hook(&store, &services, cx);
         }
-        // The key that brings Arke forward from any program (#293); none is set by default.
+        // 全局热键：同时管理「搜索此电脑」与独立「呼出极速全盘搜索浮层」（默认均不绑定）。
         if bench.is_none() {
-            let services = services.clone();
-            global_hotkey::follow(
+            let search_services = services.clone();
+            let everything_services = services.clone();
+            global_hotkey::follow_many(
                 &store,
                 std::rc::Rc::new(global_hotkey::SystemBackend),
-                move |cx| bring_forward_to_search(cx, &services),
+                vec![
+                    (
+                        global_hotkey::COMMAND_ID,
+                        Box::new(move |cx| bring_forward_to_search(cx, &search_services)),
+                    ),
+                    (
+                        global_hotkey::EVERYTHING_COMMAND_ID,
+                        Box::new(move |cx| bring_forward_to_everything(cx, &everything_services)),
+                    ),
+                ],
                 cx,
             );
         }

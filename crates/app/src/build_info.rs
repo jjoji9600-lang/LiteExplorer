@@ -11,9 +11,11 @@ pub(crate) const COMMIT: &str = env!("ARKE_COMMIT");
 /// GitHub repo with releases (`owner/name`); empty disables update checks
 pub(crate) const RELEASES_REPO: &str = env!("ARKE_RELEASES_REPO");
 /// Where Arke's source code is published (Settings › About › Source code).
-pub(crate) const SOURCE_URL: &str = "https://github.com/Koimsurai/Arke";
+pub(crate) const SOURCE_URL: &str = "https://github.com/jjoji9600-lang/LiteExplorer";
 /// Whose Arke is, in Settings › About; the same words in every language (NOTICE, section 7(b)).
 pub(crate) const COPYRIGHT: &str = "Copyright (C) 2026 Koimsurai";
+/// AGPL-3.0 §5 与 §7(c) 要求的显著修改声明与日期。
+pub(crate) const MODIFICATION_NOTICE: &str = "LiteExplorer (modified from Arke, 2026-12-26).";
 /// Arke's own notice and license, first in Settings › About › Licenses.
 const NOTICE: &str = include_str!("../../../NOTICE");
 const LICENSE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/LICENSE.z"));
@@ -115,5 +117,23 @@ mod license_tests {
             text.contains("Apache License"),
             "with the license text itself"
         );
+    }
+
+    #[test]
+    fn notice_and_build_info_carry_liteexplorer_modification_notice() {
+        let text = super::licenses_text();
+        assert!(text.starts_with("Arke\n"));
+        assert!(
+            text.contains("LiteExplorer"),
+            "NOTICE must mention LiteExplorer"
+        );
+        assert!(
+            text.contains("2026-12-26"),
+            "NOTICE must state modification date"
+        );
+        assert!(!super::MODIFICATION_NOTICE.trim().is_empty());
+        assert!(super::MODIFICATION_NOTICE.contains("LiteExplorer"));
+        assert!(super::MODIFICATION_NOTICE.contains("Arke"));
+        assert!(super::MODIFICATION_NOTICE.contains("2026-12-26"));
     }
 }

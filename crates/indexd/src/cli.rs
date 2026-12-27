@@ -30,7 +30,7 @@ fn out(line: &str) {
 }
 
 fn fail(msg: &str) -> ExitCode {
-    let _ = writeln!(std::io::stderr(), "arke-indexd: {msg}");
+    let _ = writeln!(std::io::stderr(), "liteexplorer-indexd: {msg}");
     log::error!("{msg}");
     ExitCode::FAILURE
 }
@@ -59,7 +59,7 @@ pub fn run(args: Vec<String>, prefix: Option<&'static str>) -> ExitCode {
     }
     let Some(command) = args.first() else {
         return fail(
-            "usage: arke-indexd install --user <SID> | uninstall | console | probe <drive>",
+            "usage: liteexplorer-indexd install --user <SID> | uninstall | console | probe <drive>",
         );
     };
     match command.as_str() {

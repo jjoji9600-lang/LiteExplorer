@@ -4,29 +4,36 @@ How the workspace is split, which way the crates depend on each other, and the r
 it that way. [CONTRIBUTING.md](../CONTRIBUTING.md) has the ground rules for the code itself, and
 [design.md](design.md) the design rules: which token, component and motion goes with which role.
 
+LiteExplorer is a modified version of the upstream Arke project. The crate names keep the
+`arke-*` prefix (and internal identifiers such as `ARKE_UNPORTED` or `ArkeWindow`) for
+compatibility and attribution; they are not the product name. The application binary is
+`liteexplorer` (`liteexplorer.exe` on Windows). Architecture and data-folder names below refer to
+LiteExplorer.
+
 ## Crates
 
 | Crate | What it holds | Depends on |
 | --- | --- | --- |
-| `arke-formats` | File formats Arke reads: Office Open XML, Markdown, EXIF, text encodings, highlighting, design files' thumbnails | nothing of Arke |
-| `arke-lang` | The one list of Arke's languages: each one's own name, the system locales it stands for, how its menus put access keys, its plural forms (app, platform and xtask) | nothing of Arke |
-| `arke-notes` | The changeset format and the changelogs (app and xtask) | nothing of Arke |
+| `arke-formats` | File formats LiteExplorer reads: Office Open XML, Markdown, EXIF, text encodings, highlighting, design files' thumbnails | none of the other crates |
+| `arke-lang` | The one list of LiteExplorer's languages: each one's own name, the system locales it stands for, how its menus put access keys, its plural forms (app, platform and xtask) | none of the other crates |
+| `arke-notes` | The changeset format and the changelogs (app and xtask) | none of the other crates |
 | `arke-core` | The directory model, sorting, filtering, the index, archives, `wide()` | formats |
 | `arke-remote` | SFTP, WebDAV, FTP and phones behind the `Fs` trait | core |
 | `arke-ui` | The design system and GPUI widgets: theme, icons, motion, text input, popups | core |
 | `arke-platform` | What the app asks of the operating system, behind neutral types | core, remote |
 | `arke-indexd` | The optional search service (Windows: the NTFS MFT and USN journal; Linux: fanotify and a journal of its own) | core |
-| `arke-video` | What Arke and its video host share: the protocol, the host's loop, and on Linux the frames' shared memory and the socket that hands it over | nothing of Arke |
+| `arke-video` | What LiteExplorer and its video host share: the protocol, the host's loop, and on Linux the frames' shared memory and the socket that hands it over | none of the other crates |
 | `arke-app` | The app: windows, tabs, panes, settings, and the glue to the platform layer | all of the above |
 | `arke-video-host` | `arke-video-host`, Linux's video host: plays Quick Look's videos with GStreamer, and reads videos' details and thumbnails where the desktop has no tool for them | video |
 
-`arke-app` is a library (`arke_app`); `arke.exe` is a `main.rs` that calls `arke_app::run`, so
-tests and benchmarks use the same code.
+`arke-app` is a library (`arke_app`); its binary target `liteexplorer` (`liteexplorer.exe` on
+Windows, `[[bin]] name = "liteexplorer"` in `crates/app/Cargo.toml`) is a `main.rs` that calls
+`arke_app::run`, so tests and benchmarks use the same code.
 
 Dependencies only point down the table. Nothing depends on `arke-app`, and only `arke-app` and
 `arke-ui` depend on GPUI. Cargo enforces both: a crate can't name what it doesn't depend on.
-`arke-video-host` is a program of its own, installed beside `arke` on Linux: the only one that
-links GStreamer, so `arke` starts where GStreamer isn't installed (`crates/app/src/video_host.rs`).
+`arke-video-host` is a program of its own, installed beside `liteexplorer` on Linux: the only one that
+links GStreamer, so `liteexplorer` starts where GStreamer isn't installed (`crates/app/src/video_host.rs`).
 
 GPUI and its Windows platform are patched copies of the crates.io packages in `third_party/`;
 the changes are kept as patch files there, and `cargo xtask gpui-patches check` compares the
@@ -53,23 +60,23 @@ passes it in. The text users see for a platform error is the app's: `PlatformErr
 `ShellError`, whose messages are in the app's locales.
 
 Code that only exists on Windows by nature (the uninstaller, the legacy tools, the menu and
-thumbnail host processes that keep shell extensions and decoders out of Arke) is declared under
+thumbnail host processes that keep shell extensions and decoders out of LiteExplorer) is declared under
 `#[cfg(windows)]` and may call `arke_platform::windows` directly. Everything else goes through the
 facades, so a port adds modules instead of editing shared code.
 
-On systems Arke isn't ported to, the facades take stand-ins by the same names from
+On systems LiteExplorer isn't ported to, the facades take stand-ins by the same names from
 `crates/app/src/platform/unported.rs`: they find nothing, do nothing, or fail as unsupported, so
 the app builds there and shared code can't come to depend on Windows unnoticed. A port replaces
 them with a module of its own.
 
-The title bar and frame Arke draws go through `arke_ui::chrome`: an element marks itself as a drag
+The title bar and frame LiteExplorer draws go through `arke_ui::chrome`: an element marks itself as a drag
 area or a caption button with `caption_area`, which on Windows answers the system's hit test and
 elsewhere moves, maximizes and closes the window from the mouse events; `resize_frame` gives a
 window with client-side decorations edges to resize it by.
 
 ## Where a path is
 
-A `PathBuf` in Arke is a path on this PC's file system, the address of a folder on a server or a
+A `PathBuf` in LiteExplorer is a path on this PC's file system, the address of a folder on a server or a
 phone (`sftp://me@host/docs`), or a place in an archive (`archive://C:/docs/pack.zip!/photos`,
 `arke_core::archive_path`). Only the first kind means anything to the system. Code that reads a
 path itself, takes it apart, or hands it to Windows, another program, the search index or the
@@ -90,8 +97,9 @@ Use these instead of writing another copy:
 
 - `arke_core::wide(s)`: a NUL-terminated UTF-16 string for the Windows API.
 - `arke_platform::spawn_thread(name, f)`: a named background thread whose spawn failure is logged.
-- `arke_platform::paths`: Arke's folders under `%APPDATA%` and `%LOCALAPPDATA%` (the XDG config,
-  state and cache folders elsewhere).
+- `arke_platform::paths`: LiteExplorer's folders: `%APPDATA%\LiteExplorer` and
+  `%LOCALAPPDATA%\LiteExplorer` on Windows, and the `liteexplorer` folders under XDG config, state
+  and cache elsewhere.
 
 ## Components
 

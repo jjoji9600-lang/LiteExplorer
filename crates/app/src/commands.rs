@@ -375,6 +375,17 @@ pub(crate) static COMMANDS: &[Command] = &[
         global: true,
         make: Make::Action(|| Box::new(crate::explorer::FocusComputerSearch)),
     },
+    // 从任意程序呼出 Everything 风格极速全盘搜索浮层；默认不绑定系统热键。
+    Command {
+        id: crate::global_hotkey::EVERYTHING_COMMAND_ID,
+        name: "cmd.global_everything_search",
+        contexts: &[],
+        keys: &[],
+        also: &[],
+        changes_files: false,
+        global: true,
+        make: Make::Action(|| Box::new(crate::workspace::OpenEverythingSearch)),
+    },
     command!(
         "refresh",
         EXPLORER,
@@ -620,6 +631,7 @@ const MOVES_FOCUS: &[&str] = &[
     "focus_search",
     "focus_computer_search",
     "global_search",
+    "global_everything_search",
     "focus_other_pane",
     "show_shelf",
 ];
@@ -1079,8 +1091,11 @@ mod global_tests {
     #[test]
     fn the_global_command_has_no_key_and_needs_a_modifier() {
         let global = find("global_search").unwrap();
+        let everything = find("global_everything_search").unwrap();
         assert!(global.global && global.keys.is_empty());
-        assert_eq!(COMMANDS.iter().filter(|c| c.global).count(), 1);
+        assert!(everything.global && everything.keys.is_empty());
+        let globals: Vec<&str> = COMMANDS.iter().filter(|c| c.global).map(|c| c.id).collect();
+        assert_eq!(globals, ["global_search", "global_everything_search"]);
         // A function key is a fine shortcut in Arke, but not for every program.
         let refresh = find("refresh").unwrap();
         assert!(assignable_to(refresh, &key("f9")));
@@ -1088,6 +1103,8 @@ mod global_tests {
         assert!(!assignable_to(global, &key("shift-delete")));
         assert!(assignable_to(global, &key("ctrl-alt-f")));
         assert!(assignable_to(global, &key("win-space")));
+        assert!(!assignable_to(everything, &key("f9")));
+        assert!(assignable_to(everything, &key("ctrl-alt-e")));
     }
 
     /// #1688: Windows hands over the character Shift made (`>`) with Shift gone, so Alt+Shift+.

@@ -2830,6 +2830,10 @@ const KEY_IN_TEXT_ALLOWED: &[(&str, &str)] = &[
         "menuorder.group_keys",
         "the same rows' keys for groups, not Back, Forward and Rename",
     ),
+    (
+        "everything.shortcuts",
+        "Enter, Ctrl+Enter, Shift+Enter, Ctrl+Space and Ctrl+Shift+C are EverythingSearch overlay's own keys in its own key context (everything_search::bind_keys)",
+    ),
 ];
 
 /// The ways a default key chord (`ctrl-shift-n`) is written in a text: the modifiers as the

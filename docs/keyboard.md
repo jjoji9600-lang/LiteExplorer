@@ -1,6 +1,6 @@
 # Keyboard guide
 
-Everything in Arke can be reached from the keyboard. This page lists the default keys, grouped by
+Everything in LiteExplorer can be reached from the keyboard. This page lists the default keys, grouped by
 the part of the window you are in. It is written to be read with a screen reader.
 
 - Every shortcut below can be changed in **Settings › Keyboard shortcuts**. The page also lets you
@@ -15,12 +15,12 @@ the part of the window you are in. It is written to be read with a screen reader
 
 ## Screen readers
 
-Arke exposes its window through Windows UI Automation, which is what Narrator and NVDA use (JAWS
+LiteExplorer exposes its window through Windows UI Automation, which is what Narrator and NVDA use (JAWS
 reads the same interface). So far it has been checked with UI Automation tools only; nobody has
 used it with a screen reader day to day yet. If you try it, please tell us what works and what
 does not (see the end of this page).
 
-Arke's default shortcuts do not use Insert or Caps Lock, the modifier keys of NVDA and JAWS.
+LiteExplorer's default shortcuts do not use Insert or Caps Lock, the modifier keys of NVDA and JAWS.
 
 ## Moving between areas
 
@@ -57,7 +57,7 @@ Opening and navigating:
 | Keys | Action |
 | --- | --- |
 | Enter | Open the item (a folder opens in the same tab) |
-| Ctrl+Enter | Open the folder, or the archive Arke opens as one, in a new tab (several selected: each in its own, up to 8) |
+| Ctrl+Enter | Open the folder, or the archive LiteExplorer opens as one, in a new tab (several selected: each in its own, up to 8) |
 | Shift+Enter | Open file location (from search results, go to the folder that holds the item) |
 | Alt+Enter | Properties |
 | Backspace or Alt+Up | Go up to the parent folder |
@@ -100,7 +100,7 @@ keyboard starts on the confirm button:
 The question about items that don't fit the Recycle Bin starts on Cancel instead, and Y does nothing
 there.
 
-When a copy or move meets names that are already taken, Arke lists them in one dialog. The
+When a copy or move meets names that are already taken, LiteExplorer lists them in one dialog. The
 keyboard starts on Continue:
 
 | Keys | Action |
@@ -263,7 +263,7 @@ the keyboard on its first button: Retry, or Sign in.
 | Ctrl+1 … Ctrl+8 | Tab 1 to 8 |
 | Ctrl+9 | Last tab |
 
-"New tab here", "Workspaces", "Welcome page", "Quit Arke" and "Turn “Open folders in Arke” on or off" have
+"New tab here", "Workspaces", "Welcome page", "Quit LiteExplorer" and "Turn “Open folders in LiteExplorer” on or off" have
 no key by default; use the command palette.
 
 ## Path bar
@@ -288,7 +288,8 @@ opens the path in the same tab, and Esc goes back to Home.
 | Ctrl+F | Filter or search this folder |
 | Ctrl+Shift+F | Search this folder and its subfolders |
 | Ctrl+K | Search this PC |
-| (none by default) | Bring Arke forward from any program, with the cursor in Search this PC: set it in Settings › Keyboard shortcuts (needs Ctrl, Alt or Win in the key) |
+| Ctrl+E | Instant whole-computer search overlay (Everything-style `path:`, `!path:`, `regex:`, `!` exclusions and OR groups joined with a vertical bar); see [Search syntax](search.md#the-instant-overlay) |
+| (none by default) | Bring LiteExplorer forward from any program, with the cursor in Search this PC: set it in Settings › Keyboard shortcuts (needs Ctrl, Alt or Win in the key) |
 | Alt+S | Switch search mode |
 | Down | From the box, move into the results |
 | Backspace | At the start of the box, remove the last filter token (type, size, date) |
@@ -303,6 +304,20 @@ opens the path in the same tab, and Esc goes back to Home.
 | Esc | Close an open menu, then the panel |
 
 The search box shows the filters as tokens before the text and the scope on its right; a box too narrow for every token shows one counting them. The [search syntax](search.md) has its own page.
+
+The instant overlay (`Ctrl+E`) is the separate Everything-style whole-computer search. It is also
+opened by the quick-search button at the top of the collapsed sidebar or by "Instant search
+(Everything)" in the command palette. Its own keys:
+
+| Keys | Action |
+| --- | --- |
+| Up, Down | Move the highlight; Page Up and Page Down move ten rows |
+| Enter | Open the highlighted item |
+| Ctrl+Enter | Reveal it in its folder |
+| Shift+Enter | Open its folder in a split pane beside the current tab |
+| Ctrl+Shift+C | Copy the highlighted item's full path |
+| Tab | View all results in a tab (the overlay itself shows at most 100 hits) |
+| Esc | Close the overlay |
 
 ## Go to folder and the command palette
 

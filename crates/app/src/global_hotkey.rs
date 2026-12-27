@@ -25,6 +25,8 @@ use crate::settings::SettingsStore;
 
 /// The command whose key this is (`commands.rs`).
 pub(crate) const COMMAND_ID: &str = "global_search";
+/// 独立呼出 Everything 风格极速全盘搜索浮层的全局热键命令 ID。
+pub(crate) const EVERYTHING_COMMAND_ID: &str = "global_everything_search";
 
 /// What registers a key with the system: [`SystemBackend`], or a fake in tests. The value it
 /// returns gives the key back when dropped.
@@ -55,13 +57,18 @@ impl Backend for SystemBackend {
     }
 }
 
-/// The key registered now (its stored spelling) and why a key that was asked for isn't. Changed
-/// through `cx.global_mut`, which tells the settings page that draws it.
+/// 单个全局热键的注册状态与失败原因。
 #[derive(Default)]
-pub(crate) struct State {
+struct Entry {
     chord: Option<String>,
     registration: Option<Box<dyn Any>>,
     failed: Option<(String, HotkeyError)>,
+}
+
+/// 所有全局热键的注册状态（按键命令 ID 隔离，互不干扰）。
+#[derive(Default)]
+pub(crate) struct State {
+    entries: std::collections::BTreeMap<&'static str, Entry>,
 }
 
 impl Global for State {}
@@ -69,48 +76,74 @@ impl Global for State {}
 /// Why `chord` (a stored spelling) is not registered, when it was asked for and failed.
 pub(crate) fn failure(chord: &str, cx: &App) -> Option<HotkeyError> {
     let state = cx.try_global::<State>()?;
-    state
-        .failed
-        .as_ref()
-        .filter(|(failed, _)| failed == chord)
-        .map(|(_, err)| err.clone())
+    state.entries.values().find_map(|entry| {
+        entry
+            .failed
+            .as_ref()
+            .filter(|(failed, _)| failed == chord)
+            .map(|(_, err)| err.clone())
+    })
 }
 
 /// Keeps the registration in step with the shortcut setting. Each press runs `on_press`. Once
 /// per process, UI thread.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "kept for single-command callers and unit tests")
+)]
 pub(crate) fn follow(
     store: &Entity<SettingsStore>,
     backend: Rc<dyn Backend>,
     on_press: impl Fn(&mut App) + 'static,
     cx: &mut App,
 ) {
-    let (tx, rx) = flume::bounded::<()>(4);
-    cx.spawn(async move |cx| {
-        while rx.recv_async().await.is_ok() {
-            cx.update(&on_press);
-        }
-    })
-    .detach();
+    follow_many(store, backend, vec![(COMMAND_ID, Box::new(on_press))], cx);
+}
+
+/// 一组全局热键命令 ID 与其触发回调。
+pub(crate) type HotkeyBinding = (&'static str, Box<dyn Fn(&mut App)>);
+
+/// 同时监听多个全局热键命令；每个命令拥有独立的通道、注册句柄与冲突错误状态。
+pub(crate) fn follow_many(
+    store: &Entity<SettingsStore>,
+    backend: Rc<dyn Backend>,
+    bindings: Vec<HotkeyBinding>,
+    cx: &mut App,
+) {
+    let mut senders: Vec<(&'static str, flume::Sender<()>)> = Vec::with_capacity(bindings.len());
+    for (command_id, on_press) in bindings {
+        let (tx, rx) = flume::bounded::<()>(4);
+        cx.spawn(async move |cx| {
+            while rx.recv_async().await.is_ok() {
+                cx.update(|cx| on_press(cx));
+            }
+        })
+        .detach();
+        senders.push((command_id, tx));
+    }
     cx.set_global(State::default());
-    // Gives the key back before Arke quits, rather than leaving it to the process's end.
+    // 退出前统一释放全部系统热键，不依赖进程回收。
     cx.on_app_quit(|cx| {
         if cx.has_global::<State>() {
-            cx.global_mut::<State>().registration = None;
+            cx.global_mut::<State>().entries.clear();
         }
         async {}
     })
     .detach();
     let follow_setting = move |store: &Entity<SettingsStore>, cx: &mut App| {
-        sync(store, &*backend, &tx, cx);
+        for (command_id, tx) in &senders {
+            sync(store, command_id, &*backend, tx, cx);
+        }
     };
     follow_setting(store, cx);
     cx.observe(store, move |store, cx| follow_setting(&store, cx))
         .detach();
 }
 
-/// Registers, replaces or gives back the key to match the setting.
+/// 按单个命令 ID 注册、替换或释放系统热键。
 fn sync(
     store: &Entity<SettingsStore>,
+    command_id: &'static str,
     backend: &dyn Backend,
     presses: &flume::Sender<()>,
     cx: &mut App,
@@ -119,17 +152,21 @@ fn sync(
         .read(cx)
         .settings
         .shortcuts
-        .get(COMMAND_ID)
+        .get(command_id)
         .and_then(|keys| keys.first())
         .and_then(|key| crate::commands::canonical(key));
-    let state = cx.global_mut::<State>();
-    if state.chord == wanted {
+    let entry = cx
+        .global_mut::<State>()
+        .entries
+        .entry(command_id)
+        .or_default();
+    if entry.chord == wanted {
         return;
     }
-    // The old key goes first: the new one may be a change of its modifiers only.
-    state.registration = None;
-    state.failed = None;
-    state.chord.clone_from(&wanted);
+    // 先释放旧键：新键可能只是修饰键变化。
+    entry.registration = None;
+    entry.failed = None;
+    entry.chord.clone_from(&wanted);
     let Some(wanted) = wanted else {
         return;
     };
@@ -137,15 +174,19 @@ fn sync(
         .filter(Chord::has_command_modifier)
         .ok_or(HotkeyError::Unsupported)
         .and_then(|chord| backend.register(&chord, presses.clone()));
-    let state = cx.global_mut::<State>();
+    let entry = cx
+        .global_mut::<State>()
+        .entries
+        .entry(command_id)
+        .or_default();
     match result {
         Ok(registration) => {
-            log::info!("global hotkey: {wanted} registered");
-            state.registration = Some(registration);
+            log::info!("global hotkey ({command_id}): {wanted} registered");
+            entry.registration = Some(registration);
         }
         Err(err) => {
-            log::warn!("global hotkey: {wanted} not registered: {err}");
-            state.failed = Some((wanted, err));
+            log::warn!("global hotkey ({command_id}): {wanted} not registered: {err}");
+            entry.failed = Some((wanted, err));
         }
     }
     // `global_mut` tells the settings page, which says why when the key isn't registered
@@ -285,6 +326,78 @@ mod tests {
         assert!(fake.live.borrow().is_empty());
         cx.update(|cx| {
             assert_eq!(failure("shift-f", cx), Some(HotkeyError::Unsupported));
+        });
+    }
+
+    #[gpui::test]
+    fn global_everything_search_registers_and_fires_independently(cx: &mut TestAppContext) {
+        let fake = Rc::new(Fake::default());
+        let pc_pressed = Rc::new(std::cell::Cell::new(0u32));
+        let ev_pressed = Rc::new(std::cell::Cell::new(0u32));
+        cx.update(|cx| {
+            let store = SettingsStore::init(None, cx);
+            let pc = Rc::clone(&pc_pressed);
+            let ev = Rc::clone(&ev_pressed);
+            follow_many(
+                &store,
+                Rc::new(Rc::clone(&fake)),
+                vec![
+                    (COMMAND_ID, Box::new(move |_| pc.set(pc.get() + 1))),
+                    (
+                        EVERYTHING_COMMAND_ID,
+                        Box::new(move |_| ev.set(ev.get() + 1)),
+                    ),
+                ],
+                cx,
+            );
+        });
+        cx.update(|cx| {
+            SettingsStore::global(cx).update(cx, |store, cx| {
+                store.update(
+                    |s| {
+                        s.shortcuts
+                            .insert(COMMAND_ID.to_owned(), vec!["ctrl-alt-f".to_owned()]);
+                        s.shortcuts.insert(
+                            EVERYTHING_COMMAND_ID.to_owned(),
+                            vec!["ctrl-alt-e".to_owned()],
+                        );
+                    },
+                    cx,
+                );
+            });
+        });
+        cx.run_until_parked();
+        assert_eq!(fake.live.borrow().len(), 2);
+        let sender = fake
+            .presses
+            .borrow()
+            .clone()
+            .expect("the second hotkey is registered");
+        sender.send(()).unwrap();
+        cx.run_until_parked();
+        assert_eq!(ev_pressed.get(), 1);
+        assert_eq!(pc_pressed.get(), 0);
+
+        // 单个热键被占用时不影响另一个热键。
+        fake.taken.borrow_mut().push("1g".to_owned());
+        cx.update(|cx| {
+            SettingsStore::global(cx).update(cx, |store, cx| {
+                store.update(
+                    |s| {
+                        s.shortcuts.insert(
+                            EVERYTHING_COMMAND_ID.to_owned(),
+                            vec!["ctrl-alt-g".to_owned()],
+                        );
+                    },
+                    cx,
+                );
+            });
+        });
+        cx.run_until_parked();
+        assert_eq!(*fake.live.borrow(), ["1f"]);
+        cx.update(|cx| {
+            assert_eq!(failure("ctrl-alt-g", cx), Some(HotkeyError::Taken));
+            assert_eq!(failure("ctrl-alt-f", cx), None);
         });
     }
 }

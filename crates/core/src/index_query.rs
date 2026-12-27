@@ -217,6 +217,9 @@ pub struct Query {
     pub exclude_globs: Vec<Wildcard>,
     /// Everything 语法：`a | b` 或逻辑分组；每组内至少命中一个分支（支持通配符或子串）。
     pub or_groups: Vec<Vec<String>>,
+    /// 预编译后的 `or_groups` 分支，避免在百万文件扫描热循环中反复构建 `Wildcard`。
+    /// 保持 `pub` 以兼容外部 `Query { ..base }` 结构体字面量构造；请通过 [`Self::parse`] 生成。
+    pub or_compiled: Vec<Vec<OrBranch>>,
     /// Everything 语法：`regex:pattern` 正则过滤（默认不区分大小写）。
     pub regex: Option<CompiledRegex>,
     /// 正则表达式语法不完整或非法时为 `true`（安全返回空结果而不 panic）。
@@ -462,23 +465,24 @@ impl Query {
         if !self.exclude_globs.is_empty() && self.exclude_globs.iter().any(|g| g.is_match(name)) {
             return false;
         }
-        if !self.exclude_terms.is_empty() {
-            let lower = name.to_lowercase();
-            if self.exclude_terms.iter().any(|t| lower.contains(t)) {
-                return false;
+        if !self.exclude_terms.is_empty() || !self.or_compiled.is_empty() {
+            let mut lower: Option<String> = None;
+            if !self.exclude_terms.is_empty() {
+                let lowered = lower.get_or_insert_with(|| name.to_lowercase());
+                if self.exclude_terms.iter().any(|t| lowered.contains(t)) {
+                    return false;
+                }
             }
-        }
-        if !self.or_groups.is_empty() {
-            let lower = name.to_lowercase();
-            if !self.or_groups.iter().all(|branches| {
-                branches.iter().any(|branch| {
-                    if has_wildcard(branch) {
-                        Wildcard::new(branch).is_match(name)
-                    } else {
-                        lower.contains(branch)
-                    }
+            if !self.or_compiled.is_empty()
+                && !self.or_compiled.iter().all(|branches| {
+                    branches.iter().any(|branch| match branch {
+                        OrBranch::Glob(glob) => glob.is_match(name),
+                        OrBranch::Substr(sub) => lower
+                            .get_or_insert_with(|| name.to_lowercase())
+                            .contains(sub),
+                    })
                 })
-            }) {
+            {
                 return false;
             }
         }
@@ -514,6 +518,32 @@ impl Query {
             return false;
         }
         self.path_terms.iter().all(|p| normalized.contains(p))
+    }
+
+    /// 零单文件堆分配版本的路径过滤：调用方传入已归一化（小写且 `/` 已转 `\`）的父目录与可复用缓冲区。
+    pub fn accepts_normalized_path(
+        &self,
+        normalized_dir: &str,
+        name: &str,
+        scratch: &mut String,
+    ) -> bool {
+        if !self.needs_path_check() {
+            return true;
+        }
+        scratch.clear();
+        scratch.push_str(normalized_dir);
+        if !normalized_dir.is_empty() && !normalized_dir.ends_with('\\') {
+            scratch.push('\\');
+        }
+        push_normalized_path(scratch, name);
+        if self
+            .exclude_paths
+            .iter()
+            .any(|p| scratch.contains(p.as_str()))
+        {
+            return false;
+        }
+        self.path_terms.iter().all(|p| scratch.contains(p.as_str()))
     }
 
     /// 处理 `a | b` 或逻辑分组：若全为扩展名模式（`*.x` / `ext:x`），直接并入 `self.ext` 以获得最佳扫描性能；
@@ -555,6 +585,17 @@ impl Query {
             .filter(|b| !b.is_empty())
             .collect();
         if !names.is_empty() {
+            let compiled = names
+                .iter()
+                .map(|b| {
+                    if has_wildcard(b) {
+                        OrBranch::Glob(Wildcard::new(b))
+                    } else {
+                        OrBranch::Substr(b.clone())
+                    }
+                })
+                .collect();
+            self.or_compiled.push(compiled);
             self.or_groups.push(names);
         }
     }
@@ -706,9 +747,39 @@ impl Query {
     }
 }
 
+/// 预编译的 OR 分支，避免在扫描热循环中重复编译通配符。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OrBranch {
+    /// 已转小写的纯子串匹配分支。
+    Substr(String),
+    /// 解析期预编译的通配符匹配分支。
+    Glob(Wildcard),
+}
+
+/// 将 `raw` 归一化（`/` 统一为 `\`，并转为小写）后追加到目标缓冲区。
+fn push_normalized_path(out: &mut String, raw: &str) {
+    out.reserve(raw.len());
+    for ch in raw.chars() {
+        if ch == '/' {
+            out.push('\\');
+        } else if ch.is_ascii() {
+            out.push(ch.to_ascii_lowercase());
+        } else {
+            out.extend(ch.to_lowercase());
+        }
+    }
+}
+
+/// 规范化路径字符串（统一 `/` 为 `\` 并转为小写），供父目录路径缓存复用。
+pub fn normalize_path_buf(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    push_normalized_path(&mut out, raw);
+    out
+}
+
 /// 规范化路径过滤词：统一 `/` 为 `\` 并转为小写，用于不区分大小写的路径匹配。
 fn normalize_path_term(raw: &str) -> String {
-    raw.replace('/', "\\").to_lowercase()
+    normalize_path_buf(raw)
 }
 
 /// 将包含 `|` 的 token 序列合并为 OR 分组（同时支持 `a | b` 与 `a|b`，忽略双引号内的 `|`）。
@@ -758,11 +829,7 @@ fn split_inline_or(token: &str) -> Vec<&str> {
     if !tail.is_empty() {
         out.push(tail);
     }
-    if out.is_empty() {
-        vec![token]
-    } else {
-        out
-    }
+    if out.is_empty() { vec![token] } else { out }
 }
 
 // ───────────────────────── Tags ─────────────────────────
@@ -1775,5 +1842,46 @@ mod tests {
         assert!(q.accepts_path("D:/repo/src/index/search.rs"));
         assert!(!q.accepts_path(r"D:\repo\target\src\index\gen.rs"));
         assert!(!q.accepts_path(r"D:\repo\src\app\main.rs"));
+    }
+
+    #[test]
+    fn or_group_wildcard_and_substr_precompiled_semantics() {
+        let q = Query::parse("report* | summary !draft", tw());
+        assert!(q.accepts("Report_2026.pdf", false, 1, 1));
+        assert!(q.accepts("exec_SUMMARY.docx", false, 1, 1));
+        assert!(!q.accepts("my_report.pdf", false, 1, 1));
+        assert!(!q.accepts("report_draft.pdf", false, 1, 1));
+
+        let q2 = Query::parse("*2026*.pdf | draft", tw());
+        assert!(q2.accepts("q1_2026_plan.PDF", false, 1, 1));
+        assert!(q2.accepts("rough_DRAFT.txt", false, 1, 1));
+        assert!(!q2.accepts("q1_2025_plan.pdf", false, 1, 1));
+    }
+
+    #[test]
+    fn accepts_normalized_path_matches_accepts_path_equivalence() {
+        let q = Query::parse(r"path:src\index !path:target", tw());
+        let mut scratch = String::new();
+        for (dir, name) in [
+            (r"D:\repo\SRC\index", "search.rs"),
+            ("D:/repo/src/index/", "MOD.RS"),
+            (r"D:\repo\target\src\index", "gen.rs"),
+            (r"D:\repo\src\app", "main.rs"),
+            ("", "search.rs"),
+            ("", r"src\index\item.rs"),
+        ] {
+            let norm_dir = normalize_path_buf(dir);
+            let mut full = String::new();
+            full.push_str(dir);
+            if !dir.is_empty() && !dir.ends_with(['\\', '/']) {
+                full.push('\\');
+            }
+            full.push_str(name);
+            assert_eq!(
+                q.accepts_normalized_path(&norm_dir, name, &mut scratch),
+                q.accepts_path(&full),
+                "dir={dir:?} name={name:?}"
+            );
+        }
     }
 }

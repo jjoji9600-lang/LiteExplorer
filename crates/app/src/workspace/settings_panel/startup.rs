@@ -16,6 +16,7 @@ use rust_i18n::t;
 use super::rows::{Ui, card, choice_with, needs, set, sub_row, sub_row_with, switch, text_button};
 use super::{Browse, Page, SettingsEvent, SettingsPanel};
 use crate::assets::Icon;
+use crate::components::{Button, ButtonVariant};
 use crate::settings::{Settings, StartLocation};
 
 /// The locale keys of the start at login row and the application menu row: each system's own
@@ -186,6 +187,49 @@ pub(super) fn single_window(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> Any
             st.single_window = !st.single_window;
         }),
     )
+}
+
+/// 一键替代/还原 Windows 文件资源管理器卡片：
+/// 启用时一次性打开后台常驻、文件夹接管、Win+E、开机自启与（非安装版）开始菜单快捷方式；
+/// 还原时仅关闭接管开关，底层注册表由 `follow_registration` 按备份自动恢复。
+pub(super) fn replace_explorer(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    let portable = crate::paths::is_portable();
+    let active = p.s.explorer_replaced_now() && !portable;
+    let desc = if active {
+        t!("settings.replace_explorer_active_desc")
+    } else {
+        t!("settings.replace_explorer_desc")
+    };
+    let action = if active {
+        Button::new(
+            "replace-explorer-action",
+            t!("settings.replace_explorer_restore").into_owned(),
+        )
+        .in_row()
+        .key_stop()
+        .on_click(|_, _, cx| {
+            set(cx, Settings::restore_explorer_preset);
+        })
+    } else {
+        Button::new(
+            "replace-explorer-action",
+            t!("settings.replace_explorer_enable").into_owned(),
+        )
+        .variant(ButtonVariant::Primary)
+        .in_row()
+        .key_stop()
+        .on_click(|_, _, cx| {
+            set(cx, |st| {
+                st.replace_explorer_preset(!crate::update::installed_by_setup());
+            });
+        })
+    };
+    unless_portable(card(
+        Icon::Bolt,
+        t!("settings.replace_explorer"),
+        Some(desc),
+        action.into_any_element(),
+    ))
 }
 
 /// "Open folders in Arke". While it is on but programs running as administrator still open File

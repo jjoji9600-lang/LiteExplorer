@@ -144,3 +144,101 @@ fn narrowing_only_follows_plain_extensions() {
     assert!(!can_narrow(r"src\main"));
     assert!(!can_narrow("!test"));
 }
+
+/// AUD-09 上层验收（P1-1-AC4）：走完整 `IndexService::search_until` 合并路径。单分区 2100 个
+/// 更高排名但不满足路径条件的 `C:\data\app_*.txt`，`C:\keep` 下两个目标；服务通过 journal
+/// 跟随一次与查询无关的目录改名（delta.has_moves 为真）后，`path:` 与 `!path:` 在浮层上限
+/// limit=100 下都必须返回两个目标（远超原 `limit * 20 = 2000` 窗口）。取消时返回 `None`。
+#[test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn moved_delta_path_filters_are_complete_through_the_service() {
+    let fs = FakeFs::new();
+    let file = |name: &str| Entry::new(name, EntryKind::File, 1, None, 0);
+    let data: Vec<Entry> = (0..2100)
+        .map(|i| file(&format!("app_{i:04}.txt")))
+        .collect();
+    fs.insert_dir(r"C:\data", data);
+    fs.insert_dir(
+        r"C:\keep",
+        vec![
+            file("zzzzzzzzzzzzzzzz_keep_app_1.txt"),
+            file("zzzzzzzzzzzzzzzz_keep_app_2.txt"),
+        ],
+    );
+    fs.insert_dir(
+        r"C:\move",
+        vec![
+            Entry::new("old", EntryKind::Dir, 0, None, 0),
+            Entry::new("other", EntryKind::Dir, 0, None, 0),
+        ],
+    );
+    fs.insert_dir(r"C:\move\old", vec![file("note.txt")]);
+    let journal = FakeJournal::new(1);
+    // 不落缓存文件：本机测试进程对系统临时目录无写权限，内存日志即可驱动服务自己的变更记录。
+    let options = IndexOptions {
+        refresh_after: Duration::from_hours(1),
+        journal: Some(Arc::clone(&journal) as Arc<dyn Journal>),
+        ..opts(None)
+    };
+    let svc = IndexService::start(Arc::clone(&fs) as Arc<dyn Fs>, options, || {});
+    wait("built and following", || ready(&svc) && svc.status().live);
+    let expected = vec![
+        r"C:\keep\zzzzzzzzzzzzzzzz_keep_app_1.txt".to_owned(),
+        r"C:\keep\zzzzzzzzzzzzzzzz_keep_app_2.txt".to_owned(),
+    ];
+    let run = |input: &str, limit: usize| {
+        let cancel = AtomicBool::new(false);
+        let mut found: Vec<String> = svc
+            .search_until(
+                input,
+                Clock::default(),
+                NameMatch::Any,
+                limit,
+                false,
+                &cancel,
+            )
+            .expect("uncancelled search completes")
+            .into_iter()
+            .map(|hit| hit.path.display().to_string())
+            .collect();
+        found.sort();
+        found
+    };
+    // 前提与无 move 对照：排名靠前的 100 条全是 data 项，路径过滤在小窗口下已正确。
+    let top = run("app", 100);
+    assert_eq!(top.len(), 100);
+    assert!(top.iter().all(|p| p.starts_with(r"C:\data\")));
+    assert_eq!(run("path:keep app", 100), expected);
+    assert_eq!(run("!path:data app", 100), expected);
+
+    // 无关目录改名：经 journal 由服务自己记入 delta（不是测试直接塞 delta）。
+    fs.rename_dir(Path::new(r"C:\move\old"), Path::new(r"C:\move\renamed"));
+    journal.push_rename(r"C:\move\old", r"C:\move\renamed");
+    wait("move recorded in delta", || {
+        svc.shared
+            .delta
+            .read()
+            .as_ref()
+            .is_some_and(|delta| delta.has_moves())
+    });
+    assert_eq!(
+        run("path:keep app", 100),
+        expected,
+        "limit=100 + 2100 个更高排名候选 + 真实 move delta：path: 不得漏报"
+    );
+    assert_eq!(
+        run("!path:data app", 100),
+        expected,
+        "limit=100 + 2100 个更高排名候选 + 真实 move delta：!path: 不得漏报"
+    );
+
+    // 取消：已置位时 search_until 返回 None，不返回部分结果。
+    for input in ["path:keep app", "!path:data app", "app"] {
+        let cancel = AtomicBool::new(true);
+        assert!(
+            svc.search_until(input, Clock::default(), NameMatch::Any, 100, false, &cancel)
+                .is_none(),
+            "取消后不应返回结果：{input}"
+        );
+    }
+}

@@ -153,13 +153,13 @@ impl Machine {
     }
 }
 
-/// The installer's entry in Settings > Apps (`AppId` in `installer/arke.iss`).
-const SETUP_UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{3593FF9D-559F-4CAF-98F5-21A310C846D4}_is1";
+/// 安装器在“设置 › 应用”中的卸载注册表项（与 `installer/arke.iss` 的 `AppId` 保持一致）。
+const SETUP_UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{A7C93E41-52B8-4D1A-8E6F-9B0C1D2E3F4A}_is1";
 
-/// Other copies of Arke this user has: installed by the installer (for this user or for all
-/// users), by winget or by Scoop, in the usual per-user folder, or running now in this session
-/// (a portable copy). They share the search service, the folder handler, saved passwords, the
-/// jump list and the data folders with this one. Only reads.
+/// Other copies of LiteExplorer/Arke this user has: installed by the installer (for this user or
+/// for all users), by winget or by Scoop, in the usual per-user folder, or running now in this
+/// session (a portable copy). They share the search service, the folder handler, saved passwords,
+/// the jump list and the data folders with this one. Only reads.
 pub(crate) fn other_copies(exe: &Path) -> Vec<PathBuf> {
     use windows::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
     let env = |name: &str| std::env::var_os(name).map(PathBuf::from);
@@ -168,9 +168,13 @@ pub(crate) fn other_copies(exe: &Path) -> Vec<PathBuf> {
         .filter_map(|root| {
             crate::platform::windows::read_reg_string(root, SETUP_UNINSTALL_KEY, "InstallLocation")
         })
-        .map(|dir| PathBuf::from(dir).join("arke.exe"))
+        .flat_map(|dir| {
+            let base = PathBuf::from(dir);
+            [base.join("liteexplorer.exe"), base.join("arke.exe")]
+        })
         .collect();
     if let Some(local) = env("LOCALAPPDATA") {
+        candidates.push(local.join(r"Programs\LiteExplorer\liteexplorer.exe"));
         candidates.push(local.join(r"Programs\Arke\arke.exe"));
         // winget's portable install: Packages\Koimsurai.Arke_<source>\arke.exe
         if let Ok(dirs) = std::fs::read_dir(local.join(r"Microsoft\WinGet\Packages")) {
@@ -213,8 +217,24 @@ fn distinct_others(exe: &Path, candidates: impl IntoIterator<Item = PathBuf>) ->
     out
 }
 
-/// The exes of Arke processes in this session (`arke*.exe`, not the search service, which runs
-/// in session 0 as `arke-indexd.exe`).
+/// 判断进程路径是否属于 LiteExplorer 或遗留 Arke 主程序，排除后台索引服务进程。
+fn is_own_running_exe(path: &Path) -> bool {
+    let is_exe = path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("exe"));
+    if !is_exe {
+        return false;
+    }
+    let stem = path
+        .file_stem()
+        .map_or_default(|n| n.to_string_lossy().to_lowercase());
+    let is_lite = stem == "liteexplorer"
+        || (stem.starts_with("liteexplorer-") && stem != "liteexplorer-indexd");
+    let is_legacy = stem == "arke" || (stem.starts_with("arke-") && stem != "arke-indexd");
+    is_lite || is_legacy
+}
+
+/// The exes of LiteExplorer/Arke processes in this session (excluding session-0 index services).
 fn running_copies() -> Vec<PathBuf> {
     use windows::Win32::System::ProcessStatus::EnumProcesses;
     use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
@@ -237,15 +257,7 @@ fn running_copies() -> Vec<PathBuf> {
     pids.into_iter()
         .filter(|&pid| pid != 0 && session(pid) == mine)
         .filter_map(crate::instance::process_exe)
-        .filter(|path| {
-            let is_exe = path
-                .extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("exe"));
-            let stem = path
-                .file_stem()
-                .map_or_default(|n| n.to_string_lossy().to_lowercase());
-            is_exe && stem.starts_with("arke") && stem != "arke-indexd"
-        })
+        .filter(|path| is_own_running_exe(path))
         .collect()
 }
 
@@ -872,13 +884,13 @@ mod tests {
                 Step::DeleteShortcut(
                     Shortcut::StartMenu,
                     PathBuf::from(
-                        r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Arke.lnk"
+                        r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\LiteExplorer.lnk"
                     )
                 ),
                 Step::DeleteShortcut(
                     Shortcut::Startup,
                     PathBuf::from(
-                        r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Arke.lnk"
+                        r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\LiteExplorer.lnk"
                     )
                 ),
                 Step::ForgetPasswords,
@@ -914,13 +926,13 @@ mod tests {
                     Step::DeleteShortcut(
                         Shortcut::StartMenu,
                         PathBuf::from(
-                            r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Arke.lnk"
+                            r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\LiteExplorer.lnk"
                         )
                     ),
                     Step::DeleteShortcut(
                         Shortcut::Startup,
                         PathBuf::from(
-                            r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Arke.lnk"
+                            r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\LiteExplorer.lnk"
                         )
                     ),
                     Step::DeleteExe(PathBuf::from(r"C:\Users\me\AppData\Tools\arke.exe")),
@@ -1157,5 +1169,29 @@ mod tests {
             run_step(&Step::KeepForRetry(settings), Path::new(r"C:\x\arke.exe")),
             Outcome::Skipped(_)
         ));
+    }
+
+    #[test]
+    fn recognizes_liteexplorer_and_excludes_indexd_processes() {
+        for own in [
+            r"C:\Program Files\LiteExplorer\liteexplorer.exe",
+            r"D:\Tools\liteexplorer-0.15.0.exe",
+            r"C:\Program Files\Arke\arke.exe",
+            r"D:\Tools\arke-0.15.0.exe",
+        ] {
+            assert!(is_own_running_exe(Path::new(own)), "{own}");
+        }
+        for excluded in [
+            r"C:\Program Files\LiteExplorer\liteexplorer-indexd.exe",
+            r"C:\Program Files\Arke\arke-indexd.exe",
+            r"C:\Program Files\LiteExplorer\liteexplorer.txt",
+            r"C:\Windows\System32\notepad.exe",
+        ] {
+            assert!(!is_own_running_exe(Path::new(excluded)), "{excluded}");
+        }
+        assert!(
+            SETUP_UNINSTALL_KEY.contains("{A7C93E41-52B8-4D1A-8E6F-9B0C1D2E3F4A}"),
+            "uninstall key must match installer/arke.iss AppId"
+        );
     }
 }

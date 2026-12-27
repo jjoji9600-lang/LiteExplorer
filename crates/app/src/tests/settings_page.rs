@@ -1262,3 +1262,69 @@ fn the_drag_default_dropdown_shows_and_changes_the_setting(cx: &mut TestAppConte
         "Enter closes the list"
     );
 }
+
+/// 验证“设置 → 集成”顶部的一键替代/还原 Windows 文件资源管理器卡片可正常启用与还原。
+#[cfg(windows)]
+#[gpui::test]
+fn replace_explorer_card_enables_and_restores_in_one_click(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(1400.)));
+    cx.dispatch_action(crate::workspace::OpenSettings);
+    cx.run_until_parked();
+    settings_category(cx, &t!("settings.page_integration"));
+    cx.run_until_parked();
+
+    assert!(!settings(cx).open_folders_in_arke);
+    assert!(!settings(cx).win_e_opens_arke);
+
+    let btn = cx
+        .debug_bounds("replace-explorer-action")
+        .expect("replace-explorer-action button should be rendered");
+    cx.simulate_click(btn.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
+
+    let after_enable = settings(cx);
+    assert!(after_enable.keep_running);
+    assert!(after_enable.open_folders_in_arke);
+    assert!(after_enable.win_e_opens_arke);
+    assert!(after_enable.autostart);
+    if !crate::update::installed_by_setup() {
+        assert!(after_enable.start_menu);
+    }
+
+    let btn = cx
+        .debug_bounds("replace-explorer-action")
+        .expect("replace-explorer-action button should stay rendered when active");
+    cx.simulate_click(btn.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
+
+    let after_restore = settings(cx);
+    assert!(!after_restore.open_folders_in_arke);
+    assert!(!after_restore.win_e_opens_arke);
+}
+
+/// 验证一键替代/还原卡片所需的 5 个文案 key 在全部 17 种语言中均已完整翻译。
+#[test]
+fn replace_explorer_locale_keys_exist_in_all_17_languages() {
+    let keys = [
+        "settings.replace_explorer",
+        "settings.replace_explorer_desc",
+        "settings.replace_explorer_active_desc",
+        "settings.replace_explorer_enable",
+        "settings.replace_explorer_restore",
+    ];
+    let locales = [
+        "en", "zh-TW", "zh-CN", "de", "es", "pt-BR", "ja", "ru", "fr", "ko", "th", "vi", "it",
+        "pl", "uk", "sk", "cs",
+    ];
+    assert_eq!(locales.len(), 17);
+    for locale in locales {
+        for key in keys {
+            let value = rust_i18n::t!(key, locale = locale).into_owned();
+            assert!(!value.trim().is_empty(), "{locale} {key} is empty");
+            assert_ne!(value, key, "{locale} {key} fell back to key name");
+        }
+    }
+}

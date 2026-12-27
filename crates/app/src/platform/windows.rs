@@ -175,16 +175,55 @@ fn start_menu_programs(appdata: &std::path::Path) -> PathBuf {
         .join("Programs")
 }
 
-/// Path of Arke's shortcut in the Startup folder ("Start when I sign in to Windows").
+/// Path of LiteExplorer's shortcut in the Startup folder ("Start when I sign in to Windows").
 pub(crate) fn autostart_shortcut(appdata: &std::path::Path) -> PathBuf {
+    start_menu_programs(appdata)
+        .join("Startup")
+        .join("LiteExplorer.lnk")
+}
+
+/// Path of LiteExplorer's Start menu shortcut.
+pub(crate) fn start_menu_shortcut(appdata: &std::path::Path) -> PathBuf {
+    start_menu_programs(appdata).join("LiteExplorer.lnk")
+}
+
+/// 旧版遗留的开机自启快捷方式路径（用于安全迁移）。
+fn legacy_autostart_shortcut(appdata: &std::path::Path) -> PathBuf {
     start_menu_programs(appdata)
         .join("Startup")
         .join("Arke.lnk")
 }
 
-/// Path of Arke's Start menu shortcut.
-pub(crate) fn start_menu_shortcut(appdata: &std::path::Path) -> PathBuf {
+/// 旧版遗留的开始菜单快捷方式路径（用于安全迁移）。
+fn legacy_start_menu_shortcut(appdata: &std::path::Path) -> PathBuf {
     start_menu_programs(appdata).join("Arke.lnk")
+}
+
+/// 仅当旧 `Arke.lnk` 确实指向 LiteExplorer 可执行文件时才清理，避免误删共存的原版 Arke 快捷方式。
+fn remove_legacy_liteexplorer_shortcut(legacy_path: &std::path::Path) {
+    if !legacy_path.is_file() {
+        return;
+    }
+    let Some((target, _)) = read_shortcut_record(legacy_path) else {
+        return;
+    };
+    let is_lite = target
+        .file_name()
+        .map(|n| n.to_string_lossy().to_ascii_lowercase())
+        .is_some_and(|name| {
+            let is_exe = std::path::Path::new(&name)
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("exe"));
+            is_exe
+                && (name == "liteexplorer.exe"
+                    || (name.starts_with("liteexplorer-") && name != "liteexplorer-indexd.exe"))
+        });
+    if is_lite && let Err(err) = remove_shortcut(legacy_path) {
+        log::info!(
+            "legacy shortcut {} not removed: {err}",
+            legacy_path.display()
+        );
+    }
 }
 
 fn appdata() -> Result<PathBuf, ShellError> {
@@ -194,13 +233,19 @@ fn appdata() -> Result<PathBuf, ShellError> {
 /// Creates or removes the Startup folder shortcut. It points at this exe with `--background`
 /// (stay resident without a window). Just a file in the profile, no registry. Background thread.
 fn set_autostart(on: bool) -> Result<(), ShellError> {
-    set_shortcut(&autostart_shortcut(&appdata()?), on, "--background")
+    let dir = appdata()?;
+    let res = set_shortcut(&autostart_shortcut(&dir), on, "--background");
+    remove_legacy_liteexplorer_shortcut(&legacy_autostart_shortcut(&dir));
+    res
 }
 
 /// Creates or removes the Start menu shortcut to this exe. Rewritten on every start while on, so
 /// it follows a moved exe. Just a file in the profile, no registry. Background thread.
 fn set_start_menu(on: bool) -> Result<(), ShellError> {
-    set_shortcut(&start_menu_shortcut(&appdata()?), on, "")
+    let dir = appdata()?;
+    let res = set_shortcut(&start_menu_shortcut(&dir), on, "");
+    remove_legacy_liteexplorer_shortcut(&legacy_start_menu_shortcut(&dir));
+    res
 }
 
 /// Removes a shortcut file; one that isn't there is fine.

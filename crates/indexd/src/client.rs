@@ -49,11 +49,13 @@ const LIST_NEXT_TIMEOUT: Duration = Duration::from_secs(30);
 /// wants the listing, so a caller that has stopped needn't wait for the service to read the MFT.
 const LIST_ASK_EVERY: Duration = Duration::from_millis(100);
 
-/// In development, connect to a service run with `arke-indexd console` (`ARKE_INDEXD_PIPE`).
-/// Ignored in release so nobody can redirect Arke to another pipe; the server isn't verified then.
+/// 调试构建下支持通过 `LITEEXPLORER_INDEXD_PIPE`（兼容回退 `ARKE_INDEXD_PIPE`）连接前台调试服务。
+/// 发布构建忽略该环境变量，防止被重定向到其他管道。
 fn dev_pipe() -> Option<String> {
     if cfg!(debug_assertions) {
-        std::env::var("ARKE_INDEXD_PIPE").ok()
+        std::env::var("LITEEXPLORER_INDEXD_PIPE")
+            .ok()
+            .or_else(|| std::env::var("ARKE_INDEXD_PIPE").ok())
     } else {
         None
     }
@@ -234,20 +236,20 @@ fn connect(custom: Option<&str>) -> Result<OwnedHandle, ConnectError> {
                     if let Err(err) = unsafe { StartServiceW(*service.0, None) }
                         && err.code() != ERROR_SERVICE_ALREADY_RUNNING.to_hresult()
                     {
-                        log::warn!("could not start the Arke index service: {err}");
+                        log::warn!("could not start the LiteExplorer index service: {err}");
                         return Err(ConnectError::Failed);
                     }
                 }
                 std::thread::sleep(Duration::from_millis(100));
             }
             Err(err) => {
-                log::warn!("could not connect to the Arke index service: {err}");
+                log::warn!("could not connect to the LiteExplorer index service: {err}");
                 return Err(ConnectError::Failed);
             }
         }
         if started.elapsed() > CONNECT_TIMEOUT {
             log::warn!(
-                "Arke index service: gave up after {} s waiting for {waiting}",
+                "LiteExplorer index service: gave up after {} s waiting for {waiting}",
                 CONNECT_TIMEOUT.as_secs()
             );
             return Err(ConnectError::Failed);
@@ -259,7 +261,9 @@ fn connect(custom: Option<&str>) -> Result<OwnedHandle, ConnectError> {
         // SAFETY: pipe is a valid pipe handle; server is a valid out pointer.
         let ok = unsafe { GetNamedPipeServerProcessId(pipe.0, &raw mut server) }.is_ok();
         if !ok || service_pid(service) != Some(server) {
-            log::warn!("Arke index service pipe was not created by the service; not using it");
+            log::warn!(
+                "LiteExplorer index service pipe was not created by the service; not using it"
+            );
             return Err(ConnectError::Failed);
         }
     }
@@ -321,14 +325,14 @@ fn session(custom: Option<&str>) -> Option<(OwnedHandle, Agreed)> {
         Err(err) if !legacy => {
             log::debug!("index service: no answer to the newer Hello ({err}), asking in version 1");
             let session = hello_on(connect(custom).ok()?, true)
-                .inspect_err(|err| log::warn!("Arke index service didn't answer: {err}"))
+                .inspect_err(|err| log::warn!("LiteExplorer index service didn't answer: {err}"))
                 .ok()?;
-            log::info!("Arke index service speaks version 1 only: {err}");
+            log::info!("LiteExplorer index service speaks version 1 only: {err}");
             LEGACY_SERVICE.store(true, Ordering::Relaxed);
             Some(session)
         }
         Err(err) => {
-            log::warn!("Arke index service didn't answer: {err}");
+            log::warn!("LiteExplorer index service didn't answer: {err}");
             None
         }
     }
@@ -356,7 +360,7 @@ fn with_timeout<T: Send + 'static>(
 ) -> Option<T> {
     let (tx, rx) = flume::bounded(1);
     std::thread::Builder::new()
-        .name("arke-indexd-client".into())
+        .name("liteexplorer-indexd-client".into())
         .spawn(move || {
             let _ = tx.send(f());
         })
@@ -374,7 +378,7 @@ fn with_timeout_while<T: Send + 'static>(
 ) -> io::Result<Option<T>> {
     let (tx, rx) = flume::bounded(1);
     std::thread::Builder::new()
-        .name("arke-indexd-client".into())
+        .name("liteexplorer-indexd-client".into())
         .spawn(move || {
             let _ = tx.send(f());
         })?;
@@ -473,7 +477,7 @@ impl Journal for ServiceJournal {
             send(&pipe, &Request::List { root, background }).ok()?;
             Some(pipe)
         })?
-        .ok_or_else(|| io::Error::other("Arke index service unavailable"))?;
+        .ok_or_else(|| io::Error::other("LiteExplorer index service unavailable"))?;
         // Receive on another thread so a stuck service times out here (falling back to a walk)
         // instead of stalling the index build.
         let pipe = Arc::new(pipe);
@@ -483,7 +487,7 @@ impl Journal for ServiceJournal {
         let _cancel = ListGuard(Arc::clone(&pipe));
         let (tx, rx) = flume::bounded::<io::Result<Reply>>(4);
         std::thread::Builder::new()
-            .name("arke-indexd-list".into())
+            .name("liteexplorer-indexd-list".into())
             .spawn(move || {
                 loop {
                     let reply = receive(&pipe);
@@ -553,14 +557,14 @@ impl Journal for ServiceJournal {
             send(&pipe, &Request::Follow { root, from }).ok()?;
             Some(pipe)
         })
-        .ok_or_else(|| io::Error::other("Arke index service unavailable"))?;
+        .ok_or_else(|| io::Error::other("LiteExplorer index service unavailable"))?;
         let follow = Arc::new(Follow {
             pipe,
             stopped: AtomicBool::new(false),
         });
         let reader = Arc::clone(&follow);
         std::thread::Builder::new()
-            .name("arke-indexd-follow".into())
+            .name("liteexplorer-indexd-follow".into())
             .spawn(move || {
                 loop {
                     let reply = receive(&reader.pipe);
@@ -637,7 +641,10 @@ mod list_tests {
     /// not after the connect timeout.
     #[test]
     fn giving_up_while_connecting_ends_the_listing() {
-        let pipe = format!(r"\\.\pipe\arke-indexd-test.nobody.{}", std::process::id());
+        let pipe = format!(
+            r"\\.\pipe\liteexplorer-indexd-test.nobody.{}",
+            std::process::id()
+        );
         let journal = ServiceJournal::at(&pipe);
         let started = Instant::now();
         let listed = journal.list(Path::new(r"C:\"), &mut |_| false);

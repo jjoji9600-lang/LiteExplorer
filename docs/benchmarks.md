@@ -1,6 +1,10 @@
 # How the numbers were measured
 
-The table is in the [README](../README.md#performance). Arke 0.14.0-rc.1 (0.14.0-rc.2 for permanent
+The table is in the [README](../README.md#performance). These benchmarks are historical: they were
+measured on the earlier upstream **Arke 0.14** release, before the project was published as
+LiteExplorer (a modified version of Arke). The numbers below keep the earlier release's name.
+
+Arke 0.14.0-rc.1 (0.14.0-rc.2 for permanent
 delete, move, ZIP and the network share), each program with its default settings, measured in
 December 2026 on one PC: Intel i9-13900, 64 GB RAM, Samsung 990 PRO
 NVMe, Windows 11 (build 26300), with company-managed real-time antivirus, which slows every program
@@ -71,5 +75,6 @@ data is different from the table above, so compare the two programs within each 
 | Move 20,000 files into another folder on the same drive | 7.0 s | 19.9 s |
 | Send those 20,000 files to the Recycle Bin (Ctrl+A, Delete) | 26.7 s | 43.6 s |
 | Extract 10,293 files from a ZIP | 20.8 s | 27.7 s |
-Your numbers will differ. Arke logs its own timings in `%LOCALAPPDATA%\Arke\arke.log`, and
-`arke --bench index` measures the index on your machine.
+Your numbers will differ. LiteExplorer logs its own timings in `%LOCALAPPDATA%\LiteExplorer\arke.log`
+(the log file name `arke.log` is kept for compatibility), and `liteexplorer --bench index` measures
+the index on your machine.

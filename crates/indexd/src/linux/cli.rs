@@ -21,7 +21,7 @@ use super::service::{self, Config, Service};
 use super::{install, server};
 
 fn fail(msg: &str) -> ExitCode {
-    let _ = writeln!(std::io::stderr(), "arke-indexd: {msg}");
+    let _ = writeln!(std::io::stderr(), "liteexplorer-indexd: {msg}");
     log::error!("{msg}");
     ExitCode::FAILURE
 }
@@ -37,7 +37,9 @@ fn value<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
 /// install), `None` for the standalone `arke-indexd`.
 pub fn run(args: Vec<String>, prefix: Option<&'static str>) -> ExitCode {
     let Some(command) = args.first() else {
-        return fail("usage: arke-indexd install --user <uid> | uninstall | console | unit");
+        return fail(
+            "usage: liteexplorer-indexd install --user <uid> | uninstall | console | unit",
+        );
     };
     // systemd's journal keeps the time and the program's name.
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))

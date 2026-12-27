@@ -278,41 +278,41 @@ ctx.split_off:
   sk: Späť na jeden panel
   cs: Zpět na jeden panel
 menu.set_background:
-  en: Set as Arke background
-  zh-TW: "設為 Arke 背景"
-  zh-CN: 设为 Arke 背景
-  de: Als Arke-Hintergrund festlegen
-  es: Establecer como fondo de Arke
-  pt-BR: Definir como plano de fundo do Arke
-  ja: Arke の背景に設定
-  ru: "Сделать фоном Arke"
-  fr: "Définir comme arrière-plan d'Arke"
-  ko: "Arke 배경으로 설정"
-  th: "ตั้งเป็นพื้นหลังของ Arke"
-  vi: Đặt làm nền của Arke
-  it: Imposta come sfondo di Arke
-  pl: Ustaw jako tło Arke
-  uk: Зробити фоном Arke
-  sk: Nastaviť ako pozadie Arke
-  cs: Nastavit jako pozadí Arke
+  en: Set as LiteExplorer background
+  zh-TW: "設為 LiteExplorer 背景"
+  zh-CN: 设为 LiteExplorer 背景
+  de: Als LiteExplorer-Hintergrund festlegen
+  es: Establecer como fondo de LiteExplorer
+  pt-BR: Definir como plano de fundo do LiteExplorer
+  ja: LiteExplorer の背景に設定
+  ru: "Сделать фоном LiteExplorer"
+  fr: "Définir comme arrière-plan de LiteExplorer"
+  ko: "LiteExplorer 배경으로 설정"
+  th: "ตั้งเป็นพื้นหลังของ LiteExplorer"
+  vi: Đặt làm nền của LiteExplorer
+  it: Imposta come sfondo di LiteExplorer
+  pl: Ustaw jako tło LiteExplorer
+  uk: Зробити фоном LiteExplorer
+  sk: Nastaviť ako pozadie LiteExplorer
+  cs: Nastavit jako pozadí LiteExplorer
 menu.import_settings:
-  en: Import as Arke settings
-  zh-TW: 匯入 Arke 設定
-  zh-CN: 导入 Arke 设置
-  de: Als Arke-Einstellungen importieren
-  es: Importar como configuración de Arke
-  pt-BR: Importar como configurações do Arke
-  ja: Arke の設定としてインポート
-  ru: "Импортировать как параметры Arke"
-  fr: "Importer comme paramètres d'Arke"
-  ko: "Arke 설정으로 가져오기"
-  th: "นำเข้าเป็นการตั้งค่าของ Arke"
-  vi: Nhập làm cài đặt Arke
-  it: Importa come impostazioni di Arke
-  pl: Importuj jako ustawienia Arke
-  uk: Імпортувати як налаштування Arke
-  sk: Importovať ako nastavenia Arke
-  cs: Importovat jako nastavení Arke
+  en: Import as LiteExplorer settings
+  zh-TW: 匯入 LiteExplorer 設定
+  zh-CN: 导入 LiteExplorer 设置
+  de: Als LiteExplorer-Einstellungen importieren
+  es: Importar como configuración de LiteExplorer
+  pt-BR: Importar como configurações do LiteExplorer
+  ja: LiteExplorer の設定としてインポート
+  ru: "Импортировать как параметры LiteExplorer"
+  fr: "Importer comme paramètres de LiteExplorer"
+  ko: "LiteExplorer 설정으로 가져오기"
+  th: "นำเข้าเป็นการตั้งค่าของ LiteExplorer"
+  vi: Nhập làm cài đặt LiteExplorer
+  it: Importa come impostazioni di LiteExplorer
+  pl: Importuj jako ustawienia LiteExplorer
+  uk: Імпортувати як налаштування LiteExplorer
+  sk: Importovať ako nastavenia LiteExplorer
+  cs: Importovat jako nastavení LiteExplorer
 openwith.title:
   en: Open with
   zh-TW: 「以…開啟」的程式
@@ -2370,59 +2370,59 @@ tray.open:
   sk: Nové okno
   cs: Nové okno
 tray.takeover:
-  en: Open folders in Arke
-  zh-TW: 用 Arke 開啟資料夾
-  zh-CN: 用 Arke 打开文件夹
-  de: Ordner in Arke öffnen
-  es: Abrir carpetas en Arke
-  pt-BR: Abrir pastas no Arke
-  ja: フォルダーを Arke で開く
-  ru: "Открывать папки в Arke"
-  fr: "Ouvrir les dossiers dans Arke"
-  ko: "Arke에서 폴더 열기"
-  th: "เปิดโฟลเดอร์ใน Arke"
-  vi: Mở thư mục bằng Arke
-  it: Apri le cartelle in Arke
-  pl: Otwieraj foldery w Arke
-  uk: Відкривати папки в Arke
-  sk: Otvárať priečinky v Arke
-  cs: Otevírat složky v Arke
+  en: Open folders in LiteExplorer
+  zh-TW: 用 LiteExplorer 開啟資料夾
+  zh-CN: 用 LiteExplorer 打开文件夹
+  de: Ordner in LiteExplorer öffnen
+  es: Abrir carpetas en LiteExplorer
+  pt-BR: Abrir pastas no LiteExplorer
+  ja: フォルダーを LiteExplorer で開く
+  ru: "Открывать папки в LiteExplorer"
+  fr: "Ouvrir les dossiers dans LiteExplorer"
+  ko: "LiteExplorer에서 폴더 열기"
+  th: "เปิดโฟลเดอร์ใน LiteExplorer"
+  vi: Mở thư mục bằng LiteExplorer
+  it: Apri le cartelle in LiteExplorer
+  pl: Otwieraj foldery w LiteExplorer
+  uk: Відкривати папки в LiteExplorer
+  sk: Otvárať priečinky v LiteExplorer
+  cs: Otevírat složky v LiteExplorer
 tray.quit:
-  en: Quit Arke
-  zh-TW: 結束 Arke
-  zh-CN: 退出 Arke
-  de: Arke beenden
-  es: Salir de Arke
-  pt-BR: Sair do Arke
-  ja: Arke を終了
-  ru: "Выйти из Arke"
-  fr: "Quitter Arke"
-  ko: "Arke 종료"
-  th: "ออกจาก Arke"
-  vi: Thoát Arke
-  it: Esci da Arke
-  pl: Zakończ Arke
-  uk: Вийти з Arke
-  sk: Ukončiť Arke
-  cs: Ukončit Arke
+  en: Quit LiteExplorer
+  zh-TW: 結束 LiteExplorer
+  zh-CN: 退出 LiteExplorer
+  de: LiteExplorer beenden
+  es: Salir de LiteExplorer
+  pt-BR: Sair do LiteExplorer
+  ja: LiteExplorer を終了
+  ru: "Выйти из LiteExplorer"
+  fr: "Quitter LiteExplorer"
+  ko: "LiteExplorer 종료"
+  th: "ออกจาก LiteExplorer"
+  vi: Thoát LiteExplorer
+  it: Esci da LiteExplorer
+  pl: Zakończ LiteExplorer
+  uk: Вийти з LiteExplorer
+  sk: Ukončiť LiteExplorer
+  cs: Ukončit LiteExplorer
 tray.update:
-  en: "Update to Arke %{version}"
-  zh-TW: "更新到 Arke %{version}"
-  zh-CN: "更新到 Arke %{version}"
-  de: Auf Arke %{version} aktualisieren
-  es: Actualizar a Arke %{version}
-  pt-BR: Atualizar para o Arke %{version}
-  ja: Arke %{version} に更新
-  ru: "Обновить до Arke %{version}"
-  fr: "Mettre à jour vers Arke %{version}"
-  ko: "Arke %{version}(으)로 업데이트"
-  th: "อัปเดตเป็น Arke %{version}"
-  vi: Cập nhật lên Arke %{version}
-  it: Aggiorna ad Arke %{version}
-  pl: Zaktualizuj do Arke %{version}
-  uk: Оновити до Arke %{version}
-  sk: Aktualizovať na Arke %{version}
-  cs: Aktualizovat na Arke %{version}
+  en: "Update to LiteExplorer %{version}"
+  zh-TW: "更新到 LiteExplorer %{version}"
+  zh-CN: "更新到 LiteExplorer %{version}"
+  de: Auf LiteExplorer %{version} aktualisieren
+  es: Actualizar a LiteExplorer %{version}
+  pt-BR: Atualizar para o LiteExplorer %{version}
+  ja: LiteExplorer %{version} に更新
+  ru: "Обновить до LiteExplorer %{version}"
+  fr: "Mettre à jour vers LiteExplorer %{version}"
+  ko: "LiteExplorer %{version}(으)로 업데이트"
+  th: "อัปเดตเป็น LiteExplorer %{version}"
+  vi: Cập nhật lên LiteExplorer %{version}
+  it: Aggiorna a LiteExplorer %{version}
+  pl: Zaktualizuj do LiteExplorer %{version}
+  uk: Оновити до LiteExplorer %{version}
+  sk: Aktualizovať na LiteExplorer %{version}
+  cs: Aktualizovat na LiteExplorer %{version}
 menu.host_blocked:
   en: "The Windows menu was blocked (usually by antivirus)"
   zh-TW: "Windows 選單遭到封鎖（通常是防毒軟體）"

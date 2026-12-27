@@ -136,6 +136,46 @@ pub(crate) struct NetIndex {
     worker: Option<Task<()>>,
 }
 
+/// 常驻后台搜索工作线程接收的任务（取消令牌置位时直接跳过，避免高频敲字重复创建 OS 线程）。
+struct SearchJob {
+    service: Arc<IndexSet>,
+    net: Vec<Arc<IndexService>>,
+    history: Option<Arc<arke_core::frecency::FrecencySnapshot>>,
+    query: String,
+    limit: usize,
+    similar: bool,
+    best: BestBy,
+    cancel: Arc<AtomicBool>,
+    reply: flume::Sender<Found>,
+}
+
+/// 启动归属单个 `GlobalSearch` 实体的常驻搜索线程；实体 drop 时通道关闭、线程自动退出。
+fn spawn_search_worker() -> flume::Sender<SearchJob> {
+    let (tx, rx) = flume::unbounded::<SearchJob>();
+    crate::explorer::spawn_thread("global-search-worker", move || {
+        while let Ok(job) = rx.recv() {
+            if job.cancel.load(Ordering::Relaxed) {
+                continue;
+            }
+            if let Some(found) = query_indexes(
+                &Indexes {
+                    local: &job.service,
+                    net: &job.net,
+                    history: job.history,
+                },
+                &job.query,
+                job.limit,
+                job.similar,
+                job.best,
+                job.cancel.as_ref(),
+            ) {
+                let _ = job.reply.send(found);
+            }
+        }
+    });
+    tx
+}
+
 pub(crate) struct GlobalSearch {
     /// Network locations added by the user (same order as settings)
     pub(crate) net: Vec<NetIndex>,
@@ -168,6 +208,8 @@ pub(crate) struct GlobalSearch {
     /// Saves what the index services recorded when Arke quits ([`Self::save_before_quit`]).
     _quit: Subscription,
     worker: Option<Task<()>>,
+    /// 实例持有的常驻搜索线程发送端，避免每次按键新建/销毁 OS 线程。
+    search_tx: flume::Sender<SearchJob>,
 }
 
 struct GlobalSearchHandle(Entity<GlobalSearch>);
@@ -224,6 +266,7 @@ impl GlobalSearch {
                 _settings: sub,
                 _quit: cx.on_app_quit(Self::save_before_quit),
                 worker: None,
+                search_tx: spawn_search_worker(),
             };
             this.sync(cx);
             this
@@ -690,28 +733,23 @@ impl GlobalSearch {
         let net: Vec<Arc<IndexService>> =
             self.net.iter().filter_map(|n| n.service.clone()).collect();
         let history = crate::search_history::SearchHistory::snapshot_for_search(cx);
-        // Set when the returned task is dropped: the caller replaced it with a newer query, so
-        // this one stops scanning instead of finishing for nobody.
+        // 返回的任务 drop 时置位取消令牌，常驻工作线程会跳过已过期任务或中断当前扫描。
         let cancel = Arc::new(AtomicBool::new(false));
-        // Its own thread rather than the executor's pool: reading visited items from disk blocks.
         let (tx, rx) = flume::bounded(1);
-        let flag = Arc::clone(&cancel);
-        crate::explorer::spawn_thread("global-search", move || {
-            if let Some(found) = query_indexes(
-                &Indexes {
-                    local: &service,
-                    net: &net,
-                    history,
-                },
-                &query,
-                limit,
-                similar,
-                best,
-                flag.as_ref(),
-            ) {
-                let _ = tx.send(found);
-            }
-        });
+        let job = SearchJob {
+            service,
+            net,
+            history,
+            query,
+            limit,
+            similar,
+            best,
+            cancel: Arc::clone(&cancel),
+            reply: tx,
+        };
+        if self.search_tx.send(job).is_err() {
+            return None;
+        }
         Some(cx.background_executor().spawn(async move {
             let _cancel_on_drop = CancelOnDrop(cancel);
             rx.recv_async().await.unwrap_or_default()

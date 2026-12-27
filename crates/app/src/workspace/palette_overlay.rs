@@ -124,12 +124,18 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.open_everything_overlay(window, cx);
+    }
+
+    /// 打开 Everything 极速全盘搜索浮层（供快捷键与全局热键共同调用）。
+    pub(crate) fn open_everything_overlay(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.everything.is_some() {
             return;
         }
         // 与位置面板互斥，打开时先收起 Ctrl+T 面板
         self.palette.open = None;
-        let view = cx.new(|cx| EverythingSearch::new(window, cx));
+        let active_explorer = self.active_view().downgrade();
+        let view = cx.new(|cx| EverythingSearch::new(active_explorer, window, cx));
         let sub = cx.subscribe_in(&view, window, Self::on_everything_event);
         self.everything = Some((view, sub));
         cx.notify();
@@ -178,8 +184,9 @@ impl Workspace {
                     );
                 }
             }
-            EverythingSearchEvent::OpenInSplit(path) => {
-                let target = if path.is_dir() {
+            EverythingSearchEvent::OpenInSplit(path, is_dir) => {
+                // 直接使用索引元数据中的 is_dir，避免 UI 线程在离线共享或休眠盘上同步访问磁盘。
+                let target = if *is_dir {
                     path.clone()
                 } else {
                     path.parent()
@@ -189,6 +196,12 @@ impl Workspace {
                 let tab_ix = self.active;
                 let from_pane = self.tabs[tab_ix].active_pane;
                 self.open_in_split(tab_ix, from_pane, target, window, cx);
+            }
+            EverythingSearchEvent::QuickLook(hit) => {
+                let hit = hit.clone();
+                self.close_everything(window, cx);
+                self.active_view()
+                    .update(cx, |e, cx| e.open_quick_look_for_hit(hit, cx));
             }
             EverythingSearchEvent::CopyPath(path) => {
                 let text = path.display().to_string();

@@ -143,9 +143,9 @@ impl Index {
         }
         let pattern = (!name_part.is_empty()).then(|| name_pattern(name_part, query.names));
         let exact = ExactMatch::of(dir_part, name_part, query.names);
-        // 含文件夹条件或有移动 delta 的路径条件时，多保留候选并在 finish 中按最新完整路径复核。
-        let post_path_check = moved.is_some() && query.needs_path_check();
-        let keep = if dir_part.is_some() || post_path_check {
+        // 含文件夹条件时多保留候选，由 finish 按最新目录路径复核；`path:`/`!path:` 则在
+        // scan 里按移动后的完整路径先过滤，命中者不会因名称排名落在窗口外而被截掉。
+        let keep = if dir_part.is_some() {
             s.limit * 20
         } else {
             s.limit
@@ -182,7 +182,7 @@ impl Index {
             names: first.as_ref(),
             ..matching
         };
-        let results = self.scan_nodes(s, &matching, total, threads, post_path_check, &cancelled);
+        let results = self.scan_nodes(s, &matching, total, threads, moved, &cancelled);
         if cancelled() {
             return SearchResult {
                 cancelled: true,
@@ -216,20 +216,21 @@ impl Index {
         SearchResult {
             hits,
             matched,
-            count: (dir_part.is_none() && !post_path_check).then_some(count),
+            count: dir_part.is_none().then_some(count),
             cancelled: false,
         }
     }
 
     /// The pass over the nodes (`total` ids, or positions in `within`), split over `threads`:
-    /// each thread's best ranks, and its matched ids when collected.
+    /// each thread's best ranks, and its matched ids when collected. `moved`: the delta when
+    /// folders moved since the build, whose current paths `path:`/`!path:` check against.
     fn scan_nodes(
         &self,
         s: &Search,
         m: &Matching,
         total: usize,
         threads: usize,
-        skip_path_in_scan: bool,
+        moved: Option<&Delta>,
         cancelled: &(dyn Fn() -> bool + Sync),
     ) -> Vec<Chunk> {
         // Small chunks: faster (performance) cores naturally do more, nobody waits on the slowest
@@ -239,8 +240,9 @@ impl Index {
             WORK.with_borrow_mut(|slot| {
                 let work = slot.get_or_insert_with(Work::new);
                 work.top.clear();
-                // 每次扫描清空父目录缓存，避免跨 Index 实例复用旧的节点 id。
+                // 每次扫描清空父目录缓存与可复用路径缓冲区（保留容量），避免跨 Index 实例复用旧节点 id。
                 work.parent_paths.clear();
+                work.path_buf.clear();
                 let mut out = Chunk::default();
                 loop {
                     let start = next.fetch_add(CHUNK, Ordering::Relaxed);
@@ -248,7 +250,7 @@ impl Index {
                         break;
                     }
                     let range = start..(start + CHUNK).min(total);
-                    self.scan(s, range, m, skip_path_in_scan, work, &mut out);
+                    self.scan(s, range, m, moved, work, &mut out);
                 }
                 out.top = work.top.drain().map(|Reverse(x)| x).collect();
                 out
@@ -280,12 +282,12 @@ impl Index {
         s: &Search,
         range: std::ops::Range<usize>,
         m: &Matching,
-        skip_path_in_scan: bool,
+        moved: Option<&Delta>,
         work: &mut Work,
         out: &mut Chunk,
     ) {
         let query = s.query;
-        let check_path = !skip_path_in_scan && query.needs_path_check();
+        let check_path = query.needs_path_check();
         // Each column (owned or mapped) resolved to a plain slice once per chunk, not per item.
         let (nodes, mtimes, sizes) = (&*self.nodes, &*self.mtimes, self.sizes());
         let names: &str = &self.names;
@@ -352,25 +354,24 @@ impl Index {
                 // Names are at most NAME_MAX bytes, so this fits.
                 (score, entry.name.len() as u16, excluded, entry.name)
             };
-            // 若查询包含 `path:` / `!path:`，使用线程局部父目录缓存校验完整路径。
+            // 若查询包含 `path:` / `!path:`，在候选入堆前用最新完整路径校验：有移动 delta
+            // 时父目录取自 delta 的当前路径，否则沿用无移动快路径的构建期路径。线程局部缓存
+            // 已归一化的父目录路径并复用 `work.path_buf`，避免逐文件堆分配与重复小写转换。
             if check_path {
                 let parent = node.parent();
-                let full_path = if parent == NO_PARENT {
-                    matched_name.to_owned()
+                let allowed = if parent == NO_PARENT {
+                    query.accepts_normalized_path("", matched_name, &mut work.path_buf)
                 } else {
-                    let dir = work
-                        .parent_paths
-                        .entry(parent)
-                        .or_insert_with(|| self.parent_path(parent).to_string_lossy().into_owned());
-                    let mut full = String::with_capacity(dir.len() + 1 + matched_name.len());
-                    full.push_str(dir);
-                    if !dir.ends_with(['\\', '/']) {
-                        full.push(std::path::MAIN_SEPARATOR);
-                    }
-                    full.push_str(matched_name);
-                    full
+                    let dir = work.parent_paths.entry(parent).or_insert_with(|| {
+                        let path = match moved {
+                            Some(delta) => self.parent_path_now(parent, Some(delta)),
+                            None => self.parent_path(parent),
+                        };
+                        crate::index_query::normalize_path_buf(&path.to_string_lossy())
+                    });
+                    query.accepts_normalized_path(dir, matched_name, &mut work.path_buf)
                 };
-                if !query.accepts_path(&full_path) {
+                if !allowed {
                     continue;
                 }
             }
@@ -785,8 +786,10 @@ struct Work {
     matcher: Matcher,
     buf: Vec<char>,
     top: BinaryHeap<Reverse<Rank>>,
-    /// 线程局部父目录路径缓存，仅供 `path:` / `!path:` 过滤使用（每次扫描开始时清空）。
+    /// 线程局部父目录路径缓存（已归一化为小写反斜杠），仅供 `path:` / `!path:` 过滤使用。
     parent_paths: HashMap<u32, String>,
+    /// 线程局部完整路径拼接缓冲区，避免扫描热循环内逐文件分配 `String`。
+    path_buf: String,
 }
 
 /// Scratch spaces created so far (tests check they are reused across queries).
@@ -802,6 +805,7 @@ impl Work {
             buf: Vec::new(),
             top: BinaryHeap::new(),
             parent_paths: HashMap::new(),
+            path_buf: String::new(),
         }
     }
 }
