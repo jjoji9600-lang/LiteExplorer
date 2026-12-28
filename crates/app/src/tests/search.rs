@@ -812,7 +812,19 @@ fn search_box_scopes_reach_the_whole_computer(cx: &mut TestAppContext) {
             cx,
         )
     });
-    assert!(!global.update(cx, |g, _| g.enabled()), "off by default");
+    assert!(
+        global.update(cx, |g, _| g.enabled()),
+        "on by default in LiteExplorer"
+    );
+    cx.update(|_, cx| {
+        crate::settings::SettingsStore::global(cx)
+            .update(cx, |s, cx| s.update(|st| st.global_search = false, cx));
+    });
+    cx.run_until_parked();
+    assert!(
+        !global.update(cx, |g, _| g.enabled()),
+        "turned off for scope test"
+    );
 
     // This folder, subfolders, whole PC; the query stays.
     cx.dispatch_action(FocusFilter);
